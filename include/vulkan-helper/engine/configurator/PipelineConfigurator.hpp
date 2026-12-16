@@ -11,6 +11,7 @@
 #include <vulkan-helper/util/DescriptorUpdater.hpp>
 
 #include "vulkan-helper/engine/Engine.hpp"
+#include "vulkan-helper/util/Constants.hpp"
 
 namespace merutilm::vkh {
 
@@ -65,7 +66,7 @@ namespace merutilm::vkh {
             requires std::is_invocable_r_v<void, F, DescriptorUpdateQueue &, uint32_t>
         void writeDescriptorMF(F &&func) const {
             auto queue = DescriptorUpdater::createQueue();
-            for (uint32_t i = 0; i < wc.core.getPhysicalDeviceLoader().getMaxFramesInFlight(); ++i) {
+            for (uint32_t i = 0; i < Constants::MAX_FRAMES_IN_FLIGHT; ++i) {
                 func(queue, i);
             }
             DescriptorUpdater::write(wc.core.getLogicalDevice().getLogicalDeviceHandle(), queue);
@@ -73,8 +74,8 @@ namespace merutilm::vkh {
 
         template<typename F>
             requires std::is_invocable_r_v<void, F, uint32_t>
-        void updateBufferMF(F &&func) const {
-            for (uint32_t i = 0; i < wc.core.getPhysicalDeviceLoader().getMaxFramesInFlight(); ++i) {
+        static void updateBufferMF(F &&func) {
+            for (uint32_t i = 0; i < Constants::MAX_FRAMES_IN_FLIGHT; ++i) {
                 func(i);
             }
         }

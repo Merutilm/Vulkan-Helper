@@ -5,8 +5,8 @@
 #include <vulkan-helper/engine/graphics/Framebuffer.hpp>
 
 namespace merutilm::vkh {
-    Framebuffer::Framebuffer(Core & core, RenderPass & renderPass,
-                             const VkExtent2D extent) : CoreHandler(core), renderPass(renderPass), extent(extent) {
+    Framebuffer::Framebuffer(Core & core, const Swapchain &swapchain, RenderPass & renderPass,
+                             const VkExtent2D extent) : CoreHandler(core), swapchain(swapchain), renderPass(renderPass), extent(extent) {
         Framebuffer::init();
     }
 
@@ -15,12 +15,11 @@ namespace merutilm::vkh {
     }
 
     void Framebuffer::init() {
-        const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
         const auto [width, height] = extent;
-        framebuffer.resize(maxFramesInFlight);
+        framebuffer.resize(swapchain.imageCount());
         auto & attachments = renderPass.getAttachments();
 
-        for (uint32_t i = 0; i < maxFramesInFlight; ++i) {
+        for (uint32_t i = 0; i < swapchain.imageCount(); ++i) {
             auto attachmentWriteImageViews = std::vector<VkImageView>(attachments.size());
             std::ranges::transform(attachments, attachmentWriteImageViews.begin(), [i](const std::unique_ptr<RenderPassAttachment> &v) {
                 return v->imageContext[i].imageView;
@@ -50,8 +49,7 @@ namespace merutilm::vkh {
 
     void Framebuffer::cleanup() {
         const VkDevice device = core.getLogicalDevice().getLogicalDeviceHandle();
-        const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
-        for (uint32_t i = 0; i < maxFramesInFlight; ++i) {
+        for (uint32_t i = 0; i < swapchain.imageCount(); ++i) {
             vkDestroyFramebuffer(device, framebuffer[i], nullptr);
         }
     }

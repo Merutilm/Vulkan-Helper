@@ -5,7 +5,6 @@ add_library(util OBJECT
         Debugger.cpp
         DescriptorUpdater.cpp
         PhysicalDeviceUtils.cpp
-        SwapchainUtils.cpp
 )
 target_link_libraries(util PRIVATE
         vkh_dependency

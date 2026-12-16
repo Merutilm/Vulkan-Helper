@@ -7,6 +7,8 @@
 #include <vulkan-helper/base/vkh_base.hpp>
 #include <vulkan-helper/util/BufferImageUtils.hpp>
 
+#include "vulkan-helper/util/SwapchainUtils.hpp"
+
 namespace merutilm::vkh {
     Swapchain::Swapchain(Core & core, Surface & surface) : CoreHandler(core), surface(surface) {
         Swapchain::init();
@@ -45,7 +47,6 @@ namespace merutilm::vkh {
 
 
     void Swapchain::createSwapchain(VkSwapchainKHR *target, const VkSwapchainKHR old, const VkExtent2D extent) {
-        const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
         const auto &[graphicsFamily, presentFamily] = core.getPhysicalDeviceLoader().getQueueFamilyIndices();
         std::array queueFamilyIndices = {graphicsFamily.value(), presentFamily.value()};
 
@@ -57,7 +58,7 @@ namespace merutilm::vkh {
             .pNext = nullptr,
             .flags = 0,
             .surface = surface.getSurfaceHandle(),
-            .minImageCount = maxFramesInFlight,
+            .minImageCount = capabilities.minImageCount,
             .imageFormat = core.getPhysicalDeviceLoader().getPrimarySurfaceFormat(),
             .imageColorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR,
             .imageExtent = swapchainExtent,
@@ -82,15 +83,17 @@ namespace merutilm::vkh {
     }
 
     void Swapchain::setupSwapchainImages() {
-        uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
-        swapchainImages.resize(maxFramesInFlight);
-        swapchainImageViews.resize(maxFramesInFlight);
 
-        vkGetSwapchainImagesKHR(core.getLogicalDevice().getLogicalDeviceHandle(), swapchain, &maxFramesInFlight,
+        uint32_t imgCnt;
+        vkGetSwapchainImagesKHR(core.getLogicalDevice().getLogicalDeviceHandle(), swapchain, &imgCnt,
+                                nullptr);
+        swapchainImages.resize(imgCnt);
+        swapchainImageViews.resize(imgCnt);
+        vkGetSwapchainImagesKHR(core.getLogicalDevice().getLogicalDeviceHandle(), swapchain, &imgCnt,
                                 swapchainImages.data());
 
 
-        for (uint32_t i = 0; i < maxFramesInFlight; ++i) {
+        for (uint32_t i = 0; i < imgCnt; ++i) {
             BufferImageUtils::createImageView(core.getLogicalDevice().getLogicalDeviceHandle(), swapchainImages[i],
                                          VK_IMAGE_VIEW_TYPE_2D, core.getPhysicalDeviceLoader().getPrimarySurfaceFormat(), &swapchainImageViews[i]);
         }
@@ -103,9 +106,8 @@ namespace merutilm::vkh {
     }
 
     void Swapchain::destroyImageViews() const {
-        const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
-        for (uint32_t i = 0; i < maxFramesInFlight; ++i) {
-            vkDestroyImageView(core.getLogicalDevice().getLogicalDeviceHandle(), swapchainImageViews[i], nullptr);
+        for (const VkImageView swapchainImageView : swapchainImageViews) {
+            vkDestroyImageView(core.getLogicalDevice().getLogicalDeviceHandle(), swapchainImageView, nullptr);
         }
     }
 }

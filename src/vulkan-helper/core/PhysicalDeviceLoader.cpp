@@ -59,11 +59,6 @@ namespace merutilm::vkh {
                 vkGetPhysicalDeviceMemoryProperties(physicalDevice, &physicalDeviceMemoryProperties);
                 vkGetPhysicalDeviceFeatures(physicalDevice, &physicalDeviceFeatures);
                 queueFamilyIndices = PhysicalDeviceUtils::findQueueFamilies(pd, surface);
-                const VkSurfaceCapabilitiesKHR capabilities = populateSurfaceCapabilities(surface);
-                maxFramesInFlight = capabilities.minImageCount + 1;
-                if (capabilities.maxImageCount > 0 && maxFramesInFlight > capabilities.maxImageCount) {
-                    maxFramesInFlight = capabilities.maxImageCount;
-                }
                 return;
             }
         }

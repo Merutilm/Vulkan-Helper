@@ -53,6 +53,7 @@ namespace merutilm::vkh {
         // Setup Dear ImGui style
         ImGui::StyleColorsDark();
         ImGui_ImplGlfw_InitForVulkan(rootWindowContext->getWindow()->getWindow(), true);
+
         ImGui_ImplVulkan_InitInfo init_info = {
                 .ApiVersion = engine->getCore().getInstance().getApplicationCreateInfo().version,
                 .Instance = engine->getCore().getInstance().getInstanceHandle(),
@@ -63,8 +64,8 @@ namespace merutilm::vkh {
                 .Queue = engine->getCore().getLogicalDevice().getGraphicsQueue(),
                 .DescriptorPool = VK_NULL_HANDLE,
                 .DescriptorPoolSize = 1024,
-                .MinImageCount = engine->getCore().getPhysicalDeviceLoader().getMaxFramesInFlight(),
-                .ImageCount = engine->getCore().getPhysicalDeviceLoader().getMaxFramesInFlight(),
+                .MinImageCount = Constants::MAX_FRAMES_IN_FLIGHT,
+                .ImageCount = Constants::MAX_FRAMES_IN_FLIGHT,
                 .PipelineCache = VK_NULL_HANDLE,
                 .PipelineInfoMain = {.RenderPass = rc->getRenderPass()->getRenderPassHandle(),
                                      .Subpass = 0,

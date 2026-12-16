@@ -27,7 +27,7 @@ namespace merutilm::vkh {
                 *result = ptr.get();
 
             std::unique_ptr<RenderContext> rc =
-                    std::make_unique<RenderContext>(engine.getCore(), std::forward<ExtentImgGetter>(extentGetter), std::move(ptr));
+                    std::make_unique<RenderContext>(engine.getCore(), wc.getSwapchain(), std::forward<ExtentImgGetter>(extentGetter), std::move(ptr));
 
             std::vector<std::unique_ptr<PipelineConfigurator>> taken = rc->getGenerator()->takePipelineConfigurators();
             configurators.insert(configurators.end(), std::make_move_iterator(taken.begin()),

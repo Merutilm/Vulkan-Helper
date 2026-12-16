@@ -4,6 +4,8 @@
 
 #include <vulkan-helper/engine/descriptor/Descriptor.hpp>
 
+#include "vulkan-helper/util/Constants.hpp"
+
 
 namespace merutilm::vkh {
     Descriptor::Descriptor(Core &core, DescriptorSetLayout &descriptorSetLayout,
@@ -210,7 +212,6 @@ namespace merutilm::vkh {
     }
 
     void Descriptor::init() {
-        const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
         const uint32_t ubo = getElementCount<Uniform>();
         const uint32_t ssbo = getElementCount<ShaderStorage>() + getElementCount<ExternShaderStorage>();
         const uint32_t sampler = getElementCount<CombinedImageSampler>();
@@ -247,9 +248,9 @@ namespace merutilm::vkh {
                                                                .maxSets = elements * descriptorCount,
                                                                .poolSizeCount = static_cast<uint32_t>(sizes.size()),
                                                                .pPoolSizes = sizes.data()};
-        descriptorPools.resize(maxFramesInFlight);
+        descriptorPools.resize(Constants::MAX_FRAMES_IN_FLIGHT);
 
-        for (uint32_t i = 0; i < maxFramesInFlight; ++i) {
+        for (uint32_t i = 0; i < Constants::MAX_FRAMES_IN_FLIGHT; ++i) {
             if (vkCreateDescriptorPool(core.getLogicalDevice().getLogicalDeviceHandle(), &descriptorPoolInfo, nullptr,
                                        &descriptorPools[i]) != VK_SUCCESS) {
                 throw exception_init("Failed to create descriptor pool!");
@@ -258,9 +259,9 @@ namespace merutilm::vkh {
 
         std::vector layouts(descriptorCount, descriptorSetLayout.getLayoutHandle());
 
-        descriptorSets.resize(maxFramesInFlight);
+        descriptorSets.resize(Constants::MAX_FRAMES_IN_FLIGHT);
 
-        for (int i = 0; i < maxFramesInFlight; ++i) {
+        for (int i = 0; i < Constants::MAX_FRAMES_IN_FLIGHT; ++i) {
             descriptorSets[i].resize(descriptorCount);
 
             if (const VkDescriptorSetAllocateInfo descriptorSetAllocateInfo =
@@ -280,9 +281,8 @@ namespace merutilm::vkh {
         if (getDescriptorElements() == 0) {
             return;
         }
-        const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
 
-        for (int i = 0; i < maxFramesInFlight; ++i) {
+        for (int i = 0; i < Constants::MAX_FRAMES_IN_FLIGHT; ++i) {
             vkDestroyDescriptorPool(core.getLogicalDevice().getLogicalDeviceHandle(), descriptorPools[i], nullptr);
         }
     }

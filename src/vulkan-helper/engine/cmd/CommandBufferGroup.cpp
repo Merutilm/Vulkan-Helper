@@ -6,6 +6,8 @@
 
 #include <vulkan-helper/base/vkh_base.hpp>
 
+#include "vulkan-helper/util/Constants.hpp"
+
 namespace merutilm::vkh {
     CommandBufferGroup::CommandBufferGroup(Core &core, CommandPool &commandPool) :
         CoreHandler(core), commandPool(commandPool) {
@@ -15,8 +17,7 @@ namespace merutilm::vkh {
     CommandBufferGroup::~CommandBufferGroup() { CommandBufferGroup::cleanup(); }
 
     void CommandBufferGroup::init() {
-        const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
-        commandBuffers.resize(maxFramesInFlight);
+        commandBuffers.resize(Constants::MAX_FRAMES_IN_FLIGHT);
         for (auto &cb: commandBuffers) {
             cb = std::make_unique<CommandBuffer>(core, commandPool);
         }

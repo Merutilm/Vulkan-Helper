@@ -2,6 +2,8 @@
 // Created by Merutilm on 2026-02-03.
 //
 #include <vulkan-helper/engine/context/ImageContext.hpp>
+
+#include "vulkan-helper/util/Constants.hpp"
 namespace merutilm::vkh {
     ImageContext ImageContext::createContext(Core &core, const ImageInitInfo &imageInitInfo) {
         ImageContext result = {};
@@ -14,11 +16,9 @@ namespace merutilm::vkh {
     }
 
     MultiframeImageContext ImageContext::createMultiframeContext(Core &core, const ImageInitInfo &imageInitInfo) {
-        const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
-        std::vector<ImageContext> result(maxFramesInFlight);
-
-        for (uint32_t i = 0; i < maxFramesInFlight; ++i) {
-            result[i] = createContext(core, imageInitInfo);
+        std::vector<ImageContext> result(Constants::MAX_FRAMES_IN_FLIGHT);
+        for (ImageContext &ic: result) {
+            ic = createContext(core, imageInitInfo);
         }
 
         return result;
@@ -43,12 +43,11 @@ namespace merutilm::vkh {
     MultiframeImageContext ImageContext::fromSwapchain(Core &core, const Swapchain &swapchain) {
         const auto images = swapchain.getSwapchainImages();
         const auto imageViews = swapchain.getSwapchainImageViews();
-        const auto maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
         const auto extent = swapchain.getSwapchainExtent();
 
-        std::vector<ImageContext> result(maxFramesInFlight);
+        std::vector<ImageContext> result(swapchain.imageCount());
 
-        for (uint32_t i = 0; i < maxFramesInFlight; ++i) {
+        for (uint32_t i = 0; i < result.size(); ++i) {
             result[i].image = images[i];
             result[i].imageFormat = core.getPhysicalDeviceLoader().getPrimarySurfaceFormat(),
             result[i].aspect = BufferImageUtils::getAspectMask(result[i].imageFormat);

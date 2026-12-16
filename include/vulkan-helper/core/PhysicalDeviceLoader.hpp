@@ -11,7 +11,7 @@
 namespace merutilm::vkh {
     class PhysicalDeviceLoader final : public Handler {
 
-        Instance & instance;
+        Instance &instance;
 
         VkPhysicalDevice physicalDevice = nullptr;
         VkPhysicalDeviceProperties physicalDeviceProperties = {};
@@ -20,11 +20,9 @@ namespace merutilm::vkh {
         QueueFamilyIndices queueFamilyIndices;
         std::vector<VkSurfaceFormatKHR> surfaceFormats;
         VkFormat primarySurfaceFormat = VK_FORMAT_UNDEFINED;
-        uint32_t maxFramesInFlight = 2;
 
     public:
-
-        explicit PhysicalDeviceLoader(Instance & instance);
+        explicit PhysicalDeviceLoader(Instance &instance);
 
         ~PhysicalDeviceLoader() override;
 
@@ -55,15 +53,11 @@ namespace merutilm::vkh {
 
         [[nodiscard]] const QueueFamilyIndices &getQueueFamilyIndices() const { return queueFamilyIndices; }
 
-        [[nodiscard]] uint32_t getMaxFramesInFlight() const {return maxFramesInFlight;}
-
         [[nodiscard]] const std::vector<VkSurfaceFormatKHR> &getSupportedSurfaceFormats() const {
             return surfaceFormats;
         }
 
-        [[nodiscard]] VkFormat getPrimarySurfaceFormat() const {
-            return primarySurfaceFormat;
-        }
+        [[nodiscard]] VkFormat getPrimarySurfaceFormat() const { return primarySurfaceFormat; }
 
 
     protected:
@@ -75,8 +69,7 @@ namespace merutilm::vkh {
         void initToSuitableSurfaceFormat(VkSurfaceKHR surface);
 
         void initToSuitablePhysicalDevice(VkSurfaceKHR surface);
-
     };
 
 
-}
+} // namespace merutilm::vkh

@@ -21,7 +21,8 @@ namespace merutilm::vkh {
 
         static BufferContext createContext(Core & core, const BufferInitInfo &bufferInitInfo);
 
-        static MultiframeBufferContext createMultiframeContext(Core & core, const BufferInitInfo &bufferInitInfo);
+        static MultiframeBufferContext createMultiframeContext(Core &core,
+                                                               const BufferInitInfo &bufferInitInfo);
 
         static void mapMemory(Core & core, MultiframeBufferContext &context);
 

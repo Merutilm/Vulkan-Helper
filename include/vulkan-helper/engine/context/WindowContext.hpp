@@ -49,6 +49,8 @@ namespace merutilm::vkh {
 
         [[nodiscard]] Swapchain &getSwapchain() { return *swapchain; }
 
+        [[nodiscard]] const Swapchain &getSwapchain() const { return *swapchain; }
+
         [[nodiscard]] Repositories &getWindowLocalRepositories() { return *windowLocalRepositories; }
 
         [[nodiscard]] CommandPool &getCommandPool() { return *commandPool; }
@@ -58,6 +60,7 @@ namespace merutilm::vkh {
         [[nodiscard]] SyncObjectGroup &getSyncObject() { return *syncObject; }
 
         [[nodiscard]] SharedImageContext &getSharedImageContext() { return *sharedImageContext; }
+
         [[nodiscard]] std::vector<std::unique_ptr<RenderContext>> &getRenderContexts() { return renderContexts; }
 
         [[nodiscard]] std::span<const std::unique_ptr<RenderContext>> getRenderContexts() const { return renderContexts; }

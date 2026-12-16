@@ -5,6 +5,8 @@
 
 #include <cstring>
 #include <vulkan-helper/util/BufferImageUtils.hpp>
+#include "vulkan-helper/util/Constants.hpp"
+
 namespace merutilm::vkh {
     BufferContext BufferContext::createContext(Core & core, const BufferInitInfo &bufferInitInfo) {
         BufferContext result = {};
@@ -14,10 +16,9 @@ namespace merutilm::vkh {
     }
 
     MultiframeBufferContext BufferContext::createMultiframeContext(Core & core, const BufferInitInfo &bufferInitInfo) {
-        const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
-        std::vector<BufferContext> result(maxFramesInFlight);
+        std::vector<BufferContext> result(Constants::MAX_FRAMES_IN_FLIGHT);
 
-        for (uint32_t i = 0; i < maxFramesInFlight; ++i) {
+        for (uint32_t i = 0; i < Constants::MAX_FRAMES_IN_FLIGHT; ++i) {
             result[i] = createContext(core, bufferInitInfo);
         }
 

@@ -52,7 +52,7 @@ namespace merutilm::vkh {
 
         void begin(VkCommandBuffer cbh, VkFramebuffer framebuffer, VkOffset2D offset, VkExtent2D extent, std::vector<VkClearValue> clearValues) const;
 
-        static void end(const VkCommandBuffer cbh);
+        static void end(VkCommandBuffer cbh);
 
 
     protected:

@@ -5,14 +5,14 @@
 namespace merutilm::vkh {
 
 
-    RenderContext::RenderContext(Core &core, std::function<VkExtent2D()> &&extentGetter, std::unique_ptr<RenderPassGraphGeneratorBase> &&renderPassGraphGenerator) :
-        core(core), extentGetter(std::move(extentGetter)) {
+    RenderContext::RenderContext(Core &core, const Swapchain &swapchain, std::function<VkExtent2D()> &&extentGetter, std::unique_ptr<RenderPassGraphGeneratorBase> &&renderPassGraphGenerator) :
+        core(core), swapchain(swapchain), extentGetter(std::move(extentGetter)) {
         const VkExtent2D extent = this->extentGetter();
         this->renderPassGraphGenerator = std::move(renderPassGraphGenerator);
         this->renderPassGraphGenerator->configureAll();
         this->renderPass.emplace(core, this->renderPassGraphGenerator->rpm);
         this->renderPassGraphGenerator->createPipelines(&*this->renderPass);
-        this->framebuffer.emplace(core, *renderPass, extent);
+        this->framebuffer.emplace(core, swapchain, *renderPass, extent);
     }
 
     void RenderContext::recreate() {
@@ -20,7 +20,7 @@ namespace merutilm::vkh {
         renderPass.reset();
         renderPassGraphGenerator->regenerate();
         renderPass.emplace(core, renderPassGraphGenerator->rpm);
-        framebuffer.emplace(core, *renderPass, extentGetter());
+        framebuffer.emplace(core, swapchain, *renderPass, extentGetter());
     }
 
 }

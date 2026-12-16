@@ -10,6 +10,8 @@
 #include <vulkan-helper/util/BarrierUtils.hpp>
 #include <vulkan-helper/util/BufferImageUtils.hpp>
 
+#include "vulkan-helper/util/Constants.hpp"
+
 namespace merutilm::vkh {
 
 
@@ -130,11 +132,10 @@ namespace merutilm::vkh {
             MultiframeBufferContext lockedBuffer = BufferContext::createMultiframeContext(core, info);
             // NEW COMMAND BUFFER
             {
-                const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
                 BufferContext::unmapMemory(core, getBufferContextMF());
                 const auto cex = ScopedNewCommandBufferExecutor(core, commandPool);
 
-                for (uint32_t i = 0; i < maxFramesInFlight; ++i) {
+                for (uint32_t i = 0; i < Constants::MAX_FRAMES_IN_FLIGHT; ++i) {
                     BarrierUtils::cmdBufferMemoryBarrier(cex.getCommandBuffer().getCommandBufferHandle(), VK_ACCESS_HOST_WRITE_BIT,
                                                          VK_ACCESS_TRANSFER_READ_BIT, getBufferContextMF(i).buffer, 0,
                                                          hostDataObject.getTotalSizeByte(), VK_PIPELINE_STAGE_HOST_BIT,
@@ -215,9 +216,8 @@ namespace merutilm::vkh {
 
             MultiframeBufferContext unlockedBuffer = BufferContext::createMultiframeContext(core, info);
             {
-                const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
                 const auto cex = ScopedNewCommandBufferExecutor(core, commandPool);
-                for (uint32_t i = 0; i < maxFramesInFlight; ++i) {
+                for (uint32_t i = 0; i < Constants::MAX_FRAMES_IN_FLIGHT; ++i) {
                     BarrierUtils::cmdBufferMemoryBarrier(
                             cex.getCommandBuffer().getCommandBufferHandle(), VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
                             getBufferContextMF(i).buffer, 0, hostDataObject.getTotalSizeByte(),

@@ -39,6 +39,9 @@ namespace merutilm::vkh {
 
         [[nodiscard]] std::span<const VkImageView> getSwapchainImageViews() const { return swapchainImageViews; }
 
+        [[nodiscard]] size_t imageCount() const {
+            return swapchainImageViews.size();
+        }
 
         [[nodiscard]] VkExtent2D getSwapchainExtent() const { return swapchainExtent; }
 

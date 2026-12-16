@@ -4,6 +4,8 @@
 
 #include <vulkan-helper/engine/sync/SyncObjectGroup.hpp>
 
+#include "vulkan-helper/util/Constants.hpp"
+
 namespace merutilm::vkh {
     SyncObjectGroup::SyncObjectGroup(Core & core) : CoreHandler(core) {
         SyncObjectGroup::init();
@@ -14,13 +16,10 @@ namespace merutilm::vkh {
     }
 
     void SyncObjectGroup::init() {
-
-        const uint32_t maxFramesInFlight = core.getPhysicalDeviceLoader().getMaxFramesInFlight();
-
-        fences.reserve(maxFramesInFlight);
-        waitSemaphores.reserve(maxFramesInFlight);
-        signalSemaphores.reserve(maxFramesInFlight);
-        for (uint32_t i = 0; i < maxFramesInFlight; ++i) {
+        fences.reserve(Constants::MAX_FRAMES_IN_FLIGHT);
+        waitSemaphores.reserve(Constants::MAX_FRAMES_IN_FLIGHT);
+        signalSemaphores.reserve(Constants::MAX_FRAMES_IN_FLIGHT);
+        for (uint32_t i = 0; i < Constants::MAX_FRAMES_IN_FLIGHT; ++i) {
             fences.emplace_back(std::make_unique<Fence>(core));
             waitSemaphores.emplace_back(std::make_unique<Semaphore>(core));
             signalSemaphores.emplace_back(std::make_unique<Semaphore>(core));
