@@ -4,40 +4,46 @@
 
 #include <vulkan-helper/engine/graphics/Framebuffer.hpp>
 
+#include "vulkan-helper/util/Constants.hpp"
+
 namespace merutilm::vkh {
-    Framebuffer::Framebuffer(Core & core, const Swapchain &swapchain, RenderPass & renderPass,
-                             const VkExtent2D extent) : CoreHandler(core), swapchain(swapchain), renderPass(renderPass), extent(extent) {
+    Framebuffer::Framebuffer(Core &core, RenderPass &renderPass, const VkExtent2D extent) :
+        CoreHandler(core), renderPass(renderPass), extent(extent) {
         Framebuffer::init();
     }
 
-    Framebuffer::~Framebuffer() {
-        Framebuffer::cleanup();
-    }
+    Framebuffer::~Framebuffer() { Framebuffer::cleanup(); }
 
     void Framebuffer::init() {
         const auto [width, height] = extent;
-        framebuffer.resize(swapchain.imageCount());
-        auto & attachments = renderPass.getAttachments();
+        auto &attachments = renderPass.getAttachments();
 
-        for (uint32_t i = 0; i < swapchain.imageCount(); ++i) {
+        size_t count = Constants::MAX_FRAMES_IN_FLIGHT;
+        if (!attachments.empty()) {
+            count = SIZE_MAX;
+            for (const auto &a: attachments) {
+                count = std::min(count, a->imageContext.size());
+            }
+        }
+        framebuffer.resize(count);
+
+        for (size_t i = 0; i < framebuffer.size(); ++i) {
             auto attachmentWriteImageViews = std::vector<VkImageView>(attachments.size());
-            std::ranges::transform(attachments, attachmentWriteImageViews.begin(), [i](const std::unique_ptr<RenderPassAttachment> &v) {
-                return v->imageContext[i].imageView;
-            });
+            std::ranges::transform(
+                    attachments, attachmentWriteImageViews.begin(),
+                    [i](const std::unique_ptr<RenderPassAttachment> &v) { return v->imageContext[i].imageView; });
 
 
-
-            const VkFramebufferCreateInfo createInfo = {
-                .sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
-                .pNext = nullptr,
-                .flags = 0,
-                .renderPass = renderPass.getRenderPassHandle(),
-                .attachmentCount = static_cast<uint32_t>(attachmentWriteImageViews.size()),
-                .pAttachments = attachmentWriteImageViews.data(),
-                .width = width,
-                .height = height,
-                .layers = 1
-            };
+            const VkFramebufferCreateInfo createInfo = {.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
+                                                        .pNext = nullptr,
+                                                        .flags = 0,
+                                                        .renderPass = renderPass.getRenderPassHandle(),
+                                                        .attachmentCount =
+                                                                static_cast<uint32_t>(attachmentWriteImageViews.size()),
+                                                        .pAttachments = attachmentWriteImageViews.data(),
+                                                        .width = width,
+                                                        .height = height,
+                                                        .layers = 1};
 
 
             if (vkCreateFramebuffer(core.getLogicalDevice().getLogicalDeviceHandle(), &createInfo, nullptr,
@@ -49,10 +55,10 @@ namespace merutilm::vkh {
 
     void Framebuffer::cleanup() {
         const VkDevice device = core.getLogicalDevice().getLogicalDeviceHandle();
-        for (uint32_t i = 0; i < swapchain.imageCount(); ++i) {
-            vkDestroyFramebuffer(device, framebuffer[i], nullptr);
+        for (const VkFramebuffer f: framebuffer) {
+            vkDestroyFramebuffer(device, f, nullptr);
         }
     }
 
 
-}
+} // namespace merutilm::vkh

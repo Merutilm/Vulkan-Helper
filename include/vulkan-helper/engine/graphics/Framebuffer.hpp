@@ -9,12 +9,11 @@
 namespace merutilm::vkh {
     class Framebuffer final : public CoreHandler {
         std::vector<VkFramebuffer> framebuffer = {};
-        const Swapchain &swapchain;
         RenderPass & renderPass;
         VkExtent2D extent;
 
     public:
-        explicit Framebuffer(Core & core, const Swapchain &swapchain, RenderPass & renderPass, VkExtent2D extent);
+        explicit Framebuffer(Core & core, RenderPass & renderPass, VkExtent2D extent);
 
         ~Framebuffer() override;
 

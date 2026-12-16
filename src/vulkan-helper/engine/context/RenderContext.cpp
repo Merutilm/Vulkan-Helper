@@ -12,7 +12,7 @@ namespace merutilm::vkh {
         this->renderPassGraphGenerator->configureAll();
         this->renderPass.emplace(core, this->renderPassGraphGenerator->rpm);
         this->renderPassGraphGenerator->createPipelines(&*this->renderPass);
-        this->framebuffer.emplace(core, swapchain, *renderPass, extent);
+        this->framebuffer.emplace(core, *renderPass, extent);
     }
 
     void RenderContext::recreate() {
@@ -20,7 +20,7 @@ namespace merutilm::vkh {
         renderPass.reset();
         renderPassGraphGenerator->regenerate();
         renderPass.emplace(core, renderPassGraphGenerator->rpm);
-        framebuffer.emplace(core, swapchain, *renderPass, extentGetter());
+        framebuffer.emplace(core, *renderPass, extentGetter());
     }
 
 }
