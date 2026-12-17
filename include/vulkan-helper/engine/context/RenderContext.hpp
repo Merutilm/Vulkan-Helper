@@ -13,14 +13,13 @@ namespace merutilm::vkh {
 
     class RenderContext final {
         Core &core;
-        const Swapchain &swapchain;
         std::unique_ptr<RenderPassGraphGeneratorBase> renderPassGraphGenerator;
         std::optional<RenderPass> renderPass = std::nullopt;
         std::optional<Framebuffer> framebuffer = std::nullopt;
         std::function<VkExtent2D()> extentGetter;
 
     public:
-        explicit RenderContext(Core &core, const Swapchain &swapchain, std::function<VkExtent2D()> &&extentGetter, std::unique_ptr<RenderPassGraphGeneratorBase> &&renderPassGraphGenerator);
+        explicit RenderContext(Core &core, std::function<VkExtent2D()> &&extentGetter, std::unique_ptr<RenderPassGraphGeneratorBase> &&renderPassGraphGenerator);
 
         ~RenderContext() = default;
 

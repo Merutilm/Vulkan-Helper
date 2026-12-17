@@ -5,8 +5,8 @@
 namespace merutilm::vkh {
 
 
-    RenderContext::RenderContext(Core &core, const Swapchain &swapchain, std::function<VkExtent2D()> &&extentGetter, std::unique_ptr<RenderPassGraphGeneratorBase> &&renderPassGraphGenerator) :
-        core(core), swapchain(swapchain), extentGetter(std::move(extentGetter)) {
+    RenderContext::RenderContext(Core &core, std::function<VkExtent2D()> &&extentGetter, std::unique_ptr<RenderPassGraphGeneratorBase> &&renderPassGraphGenerator) :
+        core(core), extentGetter(std::move(extentGetter)) {
         const VkExtent2D extent = this->extentGetter();
         this->renderPassGraphGenerator = std::move(renderPassGraphGenerator);
         this->renderPassGraphGenerator->configureAll();
