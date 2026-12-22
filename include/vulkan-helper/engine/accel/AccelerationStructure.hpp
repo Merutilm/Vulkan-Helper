@@ -90,6 +90,11 @@ namespace merutilm::vkh {
                 const AccelerationStructureContext &blas, const glm::vec3 &translation, uint32_t customIndex = 0,
                 uint8_t mask = 0xFF, VkGeometryInstanceFlagsKHR flags = 0);
 
+        /** Instance with a full transform (row-major 3x4, e.g. rotation * scale | translation). */
+        [[nodiscard]] static VkAccelerationStructureInstanceKHR makeInstance(
+                const AccelerationStructureContext &blas, const VkTransformMatrixKHR &transform, uint32_t customIndex = 0,
+                uint8_t mask = 0xFF, VkGeometryInstanceFlagsKHR flags = 0);
+
         static void cmdCopyCompacted(Core &core, VkCommandBuffer cbh, const AccelerationStructureContext &src,
                                      const AccelerationStructureContext &dst);
     };

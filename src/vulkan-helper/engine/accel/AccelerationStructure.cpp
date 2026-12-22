@@ -192,6 +192,19 @@ namespace merutilm::vkh {
         return instance;
     }
 
+    VkAccelerationStructureInstanceKHR AccelerationStructureUtils::makeInstance(
+            const AccelerationStructureContext &blas, const VkTransformMatrixKHR &transform, const uint32_t customIndex,
+            const uint8_t mask, const VkGeometryInstanceFlagsKHR flags) {
+        VkAccelerationStructureInstanceKHR instance = {};
+        instance.transform = transform;
+        instance.instanceCustomIndex = customIndex & 0xFFFFFFu;
+        instance.mask = mask;
+        instance.instanceShaderBindingTableRecordOffset = 0;
+        instance.flags = flags & 0xFFu;
+        instance.accelerationStructureReference = blas.address;
+        return instance;
+    }
+
     void AccelerationStructureUtils::cmdCopyCompacted(Core &core, const VkCommandBuffer cbh,
                                                       const AccelerationStructureContext &src,
                                                       const AccelerationStructureContext &dst) {
