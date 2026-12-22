@@ -5,6 +5,7 @@ find_package(glfw3 REQUIRED)
 
 add_library(vkh_dependency OBJECT
         ${CMAKE_SOURCE_DIR}/extern/stb/deprecated/stb_image.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/VmaImplementation.cpp
 )
 
 
@@ -15,6 +16,8 @@ target_include_directories(vkh_dependency PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../include
         # extern stb sources
         ${CMAKE_SOURCE_DIR}/extern/stb
+        # Vulkan Memory Allocator (single header, extern/VulkanMemoryAllocator)
+        ${CMAKE_SOURCE_DIR}/extern/VulkanMemoryAllocator/include
 
         # vulkan sdk directory
         ${Vulkan_INCLUDE_DIRS}

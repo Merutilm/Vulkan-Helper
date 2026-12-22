@@ -6,7 +6,8 @@
 
 namespace merutilm::vkh {
 
-    Core::Core(const ApplicationCreateInfo &info) : instance(info), physicalDevice(instance), logicalDevice(instance, physicalDevice) {
+    Core::Core(const ApplicationCreateInfo &info) : instance(info), physicalDevice(instance), logicalDevice(instance, physicalDevice),
+        memoryAllocator(instance, physicalDevice, logicalDevice) {
         Core::init();
     }
 

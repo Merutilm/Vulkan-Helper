@@ -13,6 +13,7 @@ namespace merutilm::vkh {
     void ComputePipelineConfigurator::cmdRender(const VkCommandBuffer cbh,
                                                 const uint32_t frameIndex, DescIndexPicker &&descIndices) {
         pipeline->cmdBindAll(cbh, specializationIndex, frameIndex, std::move(descIndices));
+        cmdPushAll(cbh); // no-op when the layout has no push constant
         cmdDispatch(cbh);
     }
 

@@ -46,13 +46,63 @@ namespace merutilm::vkh {
                              GraphicsPipelineConfiguration &pipelineConfiguration) = 0;
 
 
-        void cmdDraw(VkCommandBuffer cbh, uint32_t frameIndex, uint32_t indexVarTarget);
+        void cmdDraw(VkCommandBuffer cbh, uint32_t frameIndex, uint32_t indexVarTarget, uint32_t instanceCount = 1,
+                     uint32_t firstInstance = 0);
+
+        // ---- draw helpers that do not depend on the configurator's own vertex / index buffer ----
+
+        static void cmdDrawNonIndexed(const VkCommandBuffer cbh, const uint32_t vertexCount,
+                                      const uint32_t instanceCount = 1, const uint32_t firstVertex = 0,
+                                      const uint32_t firstInstance = 0) {
+            vkCmdDraw(cbh, vertexCount, instanceCount, firstVertex, firstInstance);
+        }
+
+        static void cmdBindIndexBuffer(const VkCommandBuffer cbh, const BufferContext &indexBuffer,
+                                       const VkDeviceSize offset = 0,
+                                       const VkIndexType indexType = VK_INDEX_TYPE_UINT32) {
+            vkCmdBindIndexBuffer(cbh, indexBuffer.buffer, offset, indexType);
+        }
+
+        /**
+         * Reads drawCount VkDrawIndirectCommand from buffer. The writer must be synchronized with
+         * dst stage DRAW_INDIRECT / dst access INDIRECT_COMMAND_READ.
+         */
+        static void cmdDrawIndirect(const VkCommandBuffer cbh, const BufferContext &buffer, const VkDeviceSize offset,
+                                    const uint32_t drawCount = 1,
+                                    const uint32_t stride = sizeof(VkDrawIndirectCommand)) {
+            vkCmdDrawIndirect(cbh, buffer.buffer, offset, drawCount, stride);
+        }
+
+        static void cmdDrawIndexedIndirect(const VkCommandBuffer cbh, const BufferContext &buffer,
+                                           const VkDeviceSize offset, const uint32_t drawCount = 1,
+                                           const uint32_t stride = sizeof(VkDrawIndexedIndirectCommand)) {
+            vkCmdDrawIndexedIndirect(cbh, buffer.buffer, offset, drawCount, stride);
+        }
+
+        /**
+         * Draw count read on the GPU (core in Vulkan 1.2; requires Vulkan12Features::drawIndirectCount).
+         */
+        static void cmdDrawIndirectCount(const VkCommandBuffer cbh, const BufferContext &buffer,
+                                         const VkDeviceSize offset, const BufferContext &countBuffer,
+                                         const VkDeviceSize countOffset, const uint32_t maxDrawCount,
+                                         const uint32_t stride = sizeof(VkDrawIndirectCommand)) {
+            vkCmdDrawIndirectCount(cbh, buffer.buffer, offset, countBuffer.buffer, countOffset, maxDrawCount, stride);
+        }
+
+        static void cmdDrawIndexedIndirectCount(const VkCommandBuffer cbh, const BufferContext &buffer,
+                                                const VkDeviceSize offset, const BufferContext &countBuffer,
+                                                const VkDeviceSize countOffset, const uint32_t maxDrawCount,
+                                                const uint32_t stride = sizeof(VkDrawIndexedIndirectCommand)) {
+            vkCmdDrawIndexedIndirectCount(cbh, buffer.buffer, offset, countBuffer.buffer, countOffset, maxDrawCount,
+                                          stride);
+        }
 
         void createPipeline(PipelineManager &&pipelineManager, RenderPass *rp, uint32_t subpass);
     };
 
     inline void GraphicsPipelineConfigurator::cmdDraw(const VkCommandBuffer cbh, const uint32_t frameIndex,
-                                                      const uint32_t indexVarTarget) {
+                                                      const uint32_t indexVarTarget, const uint32_t instanceCount,
+                                                      const uint32_t firstInstance) {
 
         const VkBuffer vertexBufferHandle = getVertexBuffer().isMultiframe()
                                                     ? getVertexBuffer().getBufferContextMF(frameIndex).buffer
@@ -65,7 +115,8 @@ namespace merutilm::vkh {
             vkCmdBindVertexBuffers(cbh, 0, 1, &vertexBufferHandle, &vertexBufferOffset);
             vkCmdBindIndexBuffer(cbh, indexBufferHandle, getIndexBuffer().getHostObject().getOffset(indexVarTarget),
                                  VK_INDEX_TYPE_UINT32);
-            vkCmdDrawIndexed(cbh, getIndexBuffer().getHostObject().getElementCount(indexVarTarget), 1, 0, 0, 0);
+            vkCmdDrawIndexed(cbh, getIndexBuffer().getHostObject().getElementCount(indexVarTarget), instanceCount, 0, 0,
+                             firstInstance);
         }
     }
     inline void GraphicsPipelineConfigurator::createPipeline(PipelineManager &&pipelineManager, RenderPass *rp,

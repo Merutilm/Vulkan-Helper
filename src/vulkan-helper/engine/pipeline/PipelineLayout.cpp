@@ -38,7 +38,10 @@ namespace merutilm::vkh {
     }
 
     PushConstant *PipelineLayout::getPushConstant(const uint32_t pushIndex) const {
-        return std::get<PushConstant *>(builders[pushIndex - descriptorSetLayoutCount]);
+        // builders = [descriptor set layouts..., push constants...]; pushIndex counts push constants only
+        const size_t index = static_cast<size_t>(descriptorSetLayoutCount) + pushIndex;
+        safe_array::check_index(static_cast<uint32_t>(index), static_cast<uint32_t>(builders.size()), "push constant index");
+        return std::get<PushConstant *>(builders[index]);
     }
 
 

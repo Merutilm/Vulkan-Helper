@@ -36,6 +36,31 @@ namespace merutilm::vkh {
                                   const BufferContext &dstBuffer);
 
         /**
+         * vkCmdFillBuffer. offset and size must be multiples of 4 (size may be VK_WHOLE_SIZE).
+         * The buffer needs VK_BUFFER_USAGE_TRANSFER_DST_BIT. Must be recorded outside a render pass.
+         */
+        static void cmdFillBuffer(VkCommandBuffer cbh, const BufferContext &buffer, VkDeviceSize offset,
+                                  VkDeviceSize size, uint32_t data);
+
+        /**
+         * Copies [offset, offset + size) of a device buffer into host memory, blocking until the copy completes.
+         * A full memory barrier is recorded before the copy, so previous GPU writes on the same queue are visible.
+         * The source buffer needs VK_BUFFER_USAGE_TRANSFER_SRC_BIT. Intended for verification / debugging paths.
+         */
+        static std::vector<std::byte> readbackBuffer(Core &core, CommandPool &commandPool, const BufferContext &src,
+                                                     VkDeviceSize offset = 0, VkDeviceSize size = VK_WHOLE_SIZE);
+
+        template<typename T>
+            requires std::is_trivially_copyable_v<T>
+        static std::vector<T> readbackBufferAs(Core &core, CommandPool &commandPool, const BufferContext &src,
+                                               const VkDeviceSize offset = 0, const VkDeviceSize size = VK_WHOLE_SIZE) {
+            const std::vector<std::byte> raw = readbackBuffer(core, commandPool, src, offset, size);
+            std::vector<T> result(raw.size() / sizeof(T));
+            memcpy(result.data(), raw.data(), result.size() * sizeof(T));
+            return result;
+        }
+
+        /**
          * Copies whole image to buffer.
          * @param commandBuffer The command buffer to record
          * @param context The source image to copy. its layout must be <b>VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL</b>

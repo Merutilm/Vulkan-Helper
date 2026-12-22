@@ -111,6 +111,61 @@ namespace merutilm::vkh {
         vkCmdCopyBuffer(commandBuffer.getCommandBufferHandle(), srcBuffer.buffer, dstBuffer.buffer, 1, &copyRegion);
     }
 
+    void BufferImageContextUtils::cmdFillBuffer(const VkCommandBuffer cbh, const BufferContext &buffer,
+                                                const VkDeviceSize offset, const VkDeviceSize size,
+                                                const uint32_t data) {
+        if (offset % 4 != 0 || (size != VK_WHOLE_SIZE && size % 4 != 0)) {
+            throw exception_invalid_args("fill offset and size must be multiples of 4");
+        }
+        vkCmdFillBuffer(cbh, buffer.buffer, offset, size, data);
+    }
+
+    std::vector<std::byte> BufferImageContextUtils::readbackBuffer(Core &core, CommandPool &commandPool,
+                                                                   const BufferContext &src, const VkDeviceSize offset,
+                                                                   const VkDeviceSize size) {
+        if (offset > src.bufferSize) {
+            throw exception_invalid_args("readback offset out of range");
+        }
+        const VkDeviceSize copySize = size == VK_WHOLE_SIZE ? src.bufferSize - offset : size;
+        if (offset + copySize > src.bufferSize) {
+            throw exception_invalid_args("readback range out of buffer");
+        }
+        if (copySize == 0) {
+            return {};
+        }
+
+        BufferContext staging = BufferContext::createContext(
+                core, {.size = copySize,
+                       .usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                       .properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_CACHED_BIT});
+        {
+            const ScopedNewCommandBufferExecutor executor(core, commandPool);
+            const VkCommandBuffer cbh = executor.getCommandBuffer().getCommandBufferHandle();
+            const VkMemoryBarrier before = {.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+                                            .pNext = nullptr,
+                                            .srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT,
+                                            .dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT};
+            vkCmdPipelineBarrier(cbh, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &before,
+                                 0, nullptr, 0, nullptr);
+            const VkBufferCopy region = {.srcOffset = offset, .dstOffset = 0, .size = copySize};
+            vkCmdCopyBuffer(cbh, src.buffer, staging.buffer, 1, &region);
+            const VkMemoryBarrier after = {.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+                                           .pNext = nullptr,
+                                           .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+                                           .dstAccessMask = VK_ACCESS_HOST_READ_BIT};
+            vkCmdPipelineBarrier(cbh, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &after, 0,
+                                 nullptr, 0, nullptr);
+        } // submits and waits
+
+        BufferContext::mapMemory(core, staging);
+        BufferContext::invalidate(core, staging); // required when the chosen memory is not HOST_COHERENT
+        std::vector<std::byte> result(copySize);
+        memcpy(result.data(), staging.mappedMemory, copySize);
+        BufferContext::unmapMemory(core, staging);
+        BufferContext::destroyContext(core, staging);
+        return result;
+    }
+
     void BufferImageContextUtils::cmdCopyImageToBuffer(const CommandBuffer &commandBuffer, const ImageContext &context,
                                                        const BufferContext &buffer) {
         const VkBufferImageCopy copyRegion = {.bufferOffset = 0,

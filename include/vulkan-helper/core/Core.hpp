@@ -6,6 +6,7 @@
 #include "ApplicationCreateInfo.hpp"
 #include "Instance.hpp"
 #include "LogicalDevice.hpp"
+#include "MemoryAllocator.hpp"
 #include "PhysicalDeviceLoader.hpp"
 
 namespace merutilm::vkh {
@@ -13,6 +14,7 @@ namespace merutilm::vkh {
         Instance instance;
         PhysicalDeviceLoader physicalDevice;
         LogicalDevice logicalDevice;
+        MemoryAllocator memoryAllocator;
 
     public:
         explicit Core(const ApplicationCreateInfo &info);
@@ -32,6 +34,8 @@ namespace merutilm::vkh {
         [[nodiscard]] PhysicalDeviceLoader & getPhysicalDeviceLoader() { return physicalDevice; }
 
         [[nodiscard]] LogicalDevice & getLogicalDevice() { return logicalDevice; }
+
+        [[nodiscard]] MemoryAllocator & getMemoryAllocator() { return memoryAllocator; }
 
 
     protected:

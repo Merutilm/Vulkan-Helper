@@ -15,7 +15,11 @@ namespace merutilm::vkh {
     struct ImageContext {
         VkImage image = VK_NULL_HANDLE;
         VkFormat imageFormat = VK_FORMAT_UNDEFINED;
+        /**
+         * Shared VkDeviceMemory block (VMA sub-allocation). Never free it directly. Null for swapchain images.
+         */
         VkDeviceMemory imageMemory = VK_NULL_HANDLE;
+        VmaAllocation allocation = VK_NULL_HANDLE;
         VkImageView imageView = VK_NULL_HANDLE;
         VkImageView mipmappedImageView = VK_NULL_HANDLE;
         VkExtent2D extent = {};

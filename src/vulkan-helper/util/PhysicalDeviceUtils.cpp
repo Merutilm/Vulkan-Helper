@@ -5,15 +5,25 @@
 #include <vulkan-helper/util/PhysicalDeviceUtils.hpp>
 
 namespace merutilm::vkh {
-    bool PhysicalDeviceUtils::isDeviceSuitable(const VkPhysicalDevice physicalDevice, const std::vector<const char *> &extensions, const VkSurfaceKHR surface) {
+    uint32_t PhysicalDeviceUtils::rankDeviceType(const VkPhysicalDevice physicalDevice,
+                                                 const std::vector<VkPhysicalDeviceType> &acceptedTypes) {
         VkPhysicalDeviceProperties properties;
         vkGetPhysicalDeviceProperties(physicalDevice, &properties);
+        for (uint32_t i = 0; i < acceptedTypes.size(); ++i) {
+            if (acceptedTypes[i] == properties.deviceType) {
+                return i;
+            }
+        }
+        return UINT32_MAX;
+    }
 
+    bool PhysicalDeviceUtils::isDeviceSuitable(const VkPhysicalDevice physicalDevice, const std::vector<const char *> &extensions, const VkSurfaceKHR surface,
+                                               const std::vector<VkPhysicalDeviceType> &acceptedTypes) {
         VkPhysicalDeviceFeatures features;
         vkGetPhysicalDeviceFeatures(physicalDevice, &features);
 
         const auto indices = findQueueFamilies(physicalDevice, surface);
-        return properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU &&
+        return rankDeviceType(physicalDevice, acceptedTypes) != UINT32_MAX &&
                features.geometryShader && features.shaderFloat64 &&
                indices.isComplete() &&
                checkDeviceExtensionSupport(physicalDevice, extensions);

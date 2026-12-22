@@ -56,8 +56,8 @@ namespace merutilm::vkh {
                     .pInputAttachments = inputRef.empty() ? nullptr : inputRef.data(),
                     .colorAttachmentCount = static_cast<uint32_t>(colorRef.size()),
                     .pColorAttachments = colorRef.empty() ? nullptr : colorRef.data(),
-                    .pResolveAttachments = colorRef.empty() ? nullptr : resolveRef.data(),
-                    .pDepthStencilAttachment = colorRef.empty() ? nullptr : depthStencilRef.data(),
+                    .pResolveAttachments = resolveRef.empty() ? nullptr : resolveRef.data(),
+                    .pDepthStencilAttachment = depthStencilRef.empty() ? nullptr : depthStencilRef.data(),
                     .preserveAttachmentCount = static_cast<uint32_t>(preserveIndices[i].size()),
                     .pPreserveAttachments = preserveIndices[i].empty() ? nullptr : preserveIndices[i].data(),
             };

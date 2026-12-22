@@ -21,7 +21,8 @@ namespace merutilm::vkh {
 
         surface.emplace(core.getInstance(), window.get());
         if (!PhysicalDeviceUtils::isDeviceSuitable(core.getPhysicalDeviceLoader().getPhysicalDeviceHandle(), core.getInstance().getApplicationCreateInfo().deviceExtensions,
-                                                   surface->getSurfaceHandle())) {
+                                                   surface->getSurfaceHandle(),
+                                                   core.getInstance().getApplicationCreateInfo().acceptedDeviceTypes)) {
             throw exception_invalid_args("Invalid window provided");
         }
 

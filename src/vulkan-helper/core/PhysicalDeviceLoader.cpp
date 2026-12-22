@@ -52,17 +52,27 @@ namespace merutilm::vkh {
         vkEnumeratePhysicalDevices(instance.getInstanceHandle(), &physicalDeviceCount, nullptr);
         std::vector<VkPhysicalDevice> physicalDevices(physicalDeviceCount);
         vkEnumeratePhysicalDevices(instance.getInstanceHandle(), &physicalDeviceCount, physicalDevices.data());
+        const auto &info = instance.getApplicationCreateInfo();
+        VkPhysicalDevice best = VK_NULL_HANDLE;
+        uint32_t bestRank = UINT32_MAX;
         for (const auto pd: physicalDevices) {
-            if (PhysicalDeviceUtils::isDeviceSuitable(pd, instance.getApplicationCreateInfo().deviceExtensions, surface)) {
-                physicalDevice = pd;
-                vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
-                vkGetPhysicalDeviceMemoryProperties(physicalDevice, &physicalDeviceMemoryProperties);
-                vkGetPhysicalDeviceFeatures(physicalDevice, &physicalDeviceFeatures);
-                queueFamilyIndices = PhysicalDeviceUtils::findQueueFamilies(pd, surface);
-                return;
+            if (!PhysicalDeviceUtils::isDeviceSuitable(pd, info.deviceExtensions, surface, info.acceptedDeviceTypes)) {
+                continue;
+            }
+            // strictly better only: among equal ranks the first enumerated device wins (original behaviour)
+            if (const uint32_t rank = PhysicalDeviceUtils::rankDeviceType(pd, info.acceptedDeviceTypes); rank < bestRank) {
+                best = pd;
+                bestRank = rank;
             }
         }
-        throw exception_init("no such suitable device found");
+        if (best == VK_NULL_HANDLE) {
+            throw exception_init("no such suitable device found");
+        }
+        physicalDevice = best;
+        vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
+        vkGetPhysicalDeviceMemoryProperties(physicalDevice, &physicalDeviceMemoryProperties);
+        vkGetPhysicalDeviceFeatures(physicalDevice, &physicalDeviceFeatures);
+        queueFamilyIndices = PhysicalDeviceUtils::findQueueFamilies(physicalDevice, surface);
     }
 
 

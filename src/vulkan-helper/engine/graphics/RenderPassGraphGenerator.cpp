@@ -73,7 +73,8 @@ namespace merutilm::vkh {
             }
         }
 
-        std::ranges::sort(pipelineNodes, [](const std::unique_ptr<GraphicsPipelineNode> &a,
+        // stable: pipelines sharing a subpass must keep their registration (= draw) order
+        std::ranges::stable_sort(pipelineNodes, [](const std::unique_ptr<GraphicsPipelineNode> &a,
                                         const std::unique_ptr<GraphicsPipelineNode> &b) {
             return a->getSubpass() < b->getSubpass();
         });

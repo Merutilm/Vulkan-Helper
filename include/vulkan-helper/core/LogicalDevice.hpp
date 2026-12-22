@@ -15,6 +15,7 @@ namespace merutilm::vkh {
         VkDevice logicalDevice = nullptr;
         VkQueue graphicsQueue = nullptr;
         VkQueue presentQueue = nullptr;
+        bool bufferDeviceAddressEnabled = false;
 
         std::recursive_mutex queueMutex;
 
@@ -36,6 +37,8 @@ namespace merutilm::vkh {
         [[nodiscard]] VkQueue getGraphicsQueue() const { return graphicsQueue; }
 
         [[nodiscard]] VkQueue getPresentQueue() const { return presentQueue; }
+
+        [[nodiscard]] bool isBufferDeviceAddressEnabled() const { return bufferDeviceAddressEnabled; }
 
         std::recursive_mutex &getQueueMutex() { return queueMutex; }
 

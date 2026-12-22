@@ -14,7 +14,12 @@ namespace merutilm::vkh {
 
     struct BufferContext {
         VkBuffer buffer = VK_NULL_HANDLE;
+        /**
+         * The VkDeviceMemory block the buffer lives in. Since VMA sub-allocates, it is SHARED with other
+         * resources: never map or free it directly, use mapMemory / destroyContext.
+         */
         VkDeviceMemory bufferMemory = VK_NULL_HANDLE;
+        VmaAllocation allocation = VK_NULL_HANDLE;
         VkDeviceSize bufferSize = 0;
         VkDeviceSize allocationSize = 0;
         std::byte *mappedMemory = nullptr;
@@ -36,7 +41,17 @@ namespace merutilm::vkh {
         template<typename T>
         static void fill(const BufferContext &bufCtx, const std::vector<T> &vec);
 
+        [[deprecated("use flush(Core &, const BufferContext &)")]]
         static void flush(VkDevice device, const BufferContext &bufCtx);
+
+        static void flush(Core &core, const BufferContext &bufCtx);
+
+        static void invalidate(Core &core, const BufferContext &bufCtx);
+
+        /**
+         * Requires VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT and Vulkan12Features::bufferDeviceAddress.
+         */
+        [[nodiscard]] static VkDeviceAddress getDeviceAddress(Core &core, const BufferContext &bufCtx);
 
         static void fillZero(const BufferContext &bufCtx);
 

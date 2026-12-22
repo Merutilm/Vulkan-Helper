@@ -10,7 +10,18 @@
 namespace merutilm::vkh {
     BufferContext BufferContext::createContext(Core & core, const BufferInitInfo &bufferInitInfo) {
         BufferContext result = {};
-        BufferImageUtils::initBuffer(core, bufferInitInfo, &result.buffer, &result.bufferMemory, &result.allocationSize);
+        const VkBufferCreateInfo createInfo = {.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+                                               .pNext = nullptr,
+                                               .flags = 0,
+                                               .size = bufferInitInfo.size,
+                                               .usage = bufferInitInfo.usage,
+                                               .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+                                               .queueFamilyIndexCount = 0,
+                                               .pQueueFamilyIndices = nullptr};
+        const MemoryAllocator &allocator = core.getMemoryAllocator();
+        allocator.createBuffer(createInfo, bufferInitInfo.properties, &result.buffer, &result.allocation,
+                               &result.allocationSize);
+        result.bufferMemory = allocator.getDeviceMemory(result.allocation);
         result.bufferSize = bufferInitInfo.size;
         return result;
     }
@@ -32,8 +43,7 @@ namespace merutilm::vkh {
     }
 
     void BufferContext::mapMemory(Core & core, BufferContext &context) {
-        vkMapMemory(core.getLogicalDevice().getLogicalDeviceHandle(), context.bufferMemory, 0, context.allocationSize,
-                    0, reinterpret_cast<void **>(&context.mappedMemory));
+        context.mappedMemory = core.getMemoryAllocator().map(context.allocation);
     }
 
     void BufferContext::unmapMemory(Core & core, const MultiframeBufferContext &context) {
@@ -43,7 +53,7 @@ namespace merutilm::vkh {
     }
 
     void BufferContext::unmapMemory(Core & core, const BufferContext &context) {
-        vkUnmapMemory(core.getLogicalDevice().getLogicalDeviceHandle(), context.bufferMemory);
+        core.getMemoryAllocator().unmap(context.allocation);
     }
 
 
@@ -52,11 +62,26 @@ namespace merutilm::vkh {
             .sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
             .pNext = nullptr,
             .memory = bufCtx.bufferMemory,
+            // the block is shared (sub-allocated), so flush it whole: correct, only slower than flush(Core &, ...)
             .offset = 0,
-            .size = bufCtx.allocationSize
+            .size = VK_WHOLE_SIZE
 
         };
         vkFlushMappedMemoryRanges(device, 1, &mappedMemoryRange);
+    }
+
+    void BufferContext::flush(Core &core, const BufferContext &bufCtx) {
+        core.getMemoryAllocator().flush(bufCtx.allocation, 0, VK_WHOLE_SIZE);
+    }
+
+    void BufferContext::invalidate(Core &core, const BufferContext &bufCtx) {
+        core.getMemoryAllocator().invalidate(bufCtx.allocation, 0, VK_WHOLE_SIZE);
+    }
+
+    VkDeviceAddress BufferContext::getDeviceAddress(Core &core, const BufferContext &bufCtx) {
+        const VkBufferDeviceAddressInfo info = {
+                .sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO, .pNext = nullptr, .buffer = bufCtx.buffer};
+        return vkGetBufferDeviceAddress(core.getLogicalDevice().getLogicalDeviceHandle(), &info);
     }
 
     void BufferContext::fillZero(const BufferContext &bufCtx) {
@@ -72,16 +97,16 @@ namespace merutilm::vkh {
     }
 
     void BufferContext::destroyContext(Core & core, const MultiframeBufferContext &bufCtx) {
-        const VkDevice device = core.getLogicalDevice().getLogicalDeviceHandle();
-        for (const auto &[buffer, bufferMemory, bufferSize, allocationSize, mappedMemory]: bufCtx) {
-            vkDestroyBuffer(device, buffer, nullptr);
-            vkFreeMemory(device, bufferMemory, nullptr);
+        for (const auto &ctx: bufCtx) {
+            destroyContext(core, ctx);
         }
     }
 
     void BufferContext::destroyContext(Core & core, const BufferContext &bufCtx) {
-        const VkDevice device = core.getLogicalDevice().getLogicalDeviceHandle();
-        vkDestroyBuffer(device, bufCtx.buffer, nullptr);
-        vkFreeMemory(device, bufCtx.bufferMemory, nullptr);
+        if (bufCtx.buffer == VK_NULL_HANDLE) {
+            return;
+        }
+        // an allocation mapped through mapMemory is unmapped by VMA on destruction
+        core.getMemoryAllocator().destroyBuffer(bufCtx.buffer, bufCtx.allocation);
     }
 }

@@ -85,6 +85,7 @@ namespace merutilm::vkh {
             throw exception_invalid_state("Failed to render imgui context!");
         }
     }
+#endif
 
     void Application::recreateContexts(const VkExtent2D newExtent) {
         if (newExtent.width > 0 && newExtent.height > 0) {
@@ -96,8 +97,6 @@ namespace merutilm::vkh {
             callRenderContextRefreshed();
         }
     }
-
-#endif
 
     void Application::cleanup() {
 
