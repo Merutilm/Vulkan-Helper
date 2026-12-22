@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2026-02-07.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #pragma once
@@ -16,7 +17,7 @@ namespace merutilm::vkh {
     class PlatformWindow : Handler {
 
         GLFWwindow *window = nullptr;
-        std::chrono::high_resolution_clock::time_point startTime;
+        std::chrono::steady_clock::time_point startTime;
         double time = 0;
 
     protected:
