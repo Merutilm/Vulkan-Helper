@@ -113,81 +113,74 @@ namespace merutilm::vkh {
         vkCmdCopyBuffer(commandBuffer.getCommandBufferHandle(), srcBuffer.buffer, dstBuffer.buffer, 1, &copyRegion);
     }
 
-    void BufferImageContextUtils::localize(CommandPool &commandPool, BufferObject &object, const Fence *const fence) {
-        if (object.localized) {
+    void BufferImageContextUtils::localize(CommandPool &commandPool, BufferContext &context,
+                                           const Fence *const fence) {
+        if (context.localized) {
             logger::log_err_silent("Double-call of BufferImageContextUtils::localize()");
             return;
         }
-
-        VkBufferUsageFlags lockFlags = 0;
-
-        switch (object.bufferLocalization) {
-            using enum BufferLocalization;
-            case BIDIRECTIONAL:
-                lockFlags = VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-                break;
-            case UNIDIRECTIONAL:
-                lockFlags = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-                break;
-            case ALWAYS_EXPOSED: {
-                logger::log_err_silent("Cannot lock object because the given BufferLocalization is {}",
-                                       static_cast<uint32_t>(object.bufferLocalization));
-                return;
-            }
+        if (context.localization == BufferLocalization::ALWAYS_EXPOSED) {
+            logger::log_err_silent("Localize is not allowed : BufferLocalization is ALWAYS_EXPOSED");
+            return;
         }
 
-        std::visit([&object](const auto &context) { BufferContext::unmapMemory(object.core, context); },
-                   object.bufferContext);
-        replaceBuffer(commandPool, object,
-                      {.size = object.hostDataObject.getTotalSizeByte(),
-                       .usage = object.bufferUsage | lockFlags,
-                       .properties = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT},
-                      VK_ACCESS_HOST_WRITE_BIT, VK_PIPELINE_STAGE_HOST_BIT, fence);
-        object.localized = true;
+        replaceBuffer(commandPool, context, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, VK_ACCESS_HOST_WRITE_BIT,
+                      VK_PIPELINE_STAGE_HOST_BIT, fence);
     }
 
-    void BufferImageContextUtils::expose(CommandPool &commandPool, BufferObject &object, const Fence *const fence) {
-        if (!object.localized) {
+    void BufferImageContextUtils::localize(CommandPool &commandPool, MultiframeBufferContext &context,
+                                           const Fence *const fence) {
+        for (auto &ctx: context) {
+            localize(commandPool, ctx, fence);
+        }
+    }
+
+    void BufferImageContextUtils::expose(CommandPool &commandPool, BufferContext &context,
+                                         const Fence *const fence) {
+        if (!context.localized) {
             logger::log_err_silent("Double-call of BufferImageContextUtils::expose()");
             return;
         }
-        if (object.bufferLocalization != BufferLocalization::BIDIRECTIONAL) {
-            logger::log_err_silent("Unlock is not allowed : BufferLocalization is not BIDIRECTIONAL");
+        if (context.localization != BufferLocalization::BIDIRECTIONAL) {
+            logger::log_err_silent("Expose is not allowed : BufferLocalization is not BIDIRECTIONAL");
             return;
         }
 
-        replaceBuffer(commandPool, object,
-                      {.size = object.hostDataObject.getTotalSizeByte(),
-                       .usage = object.bufferUsage | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                       .properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT},
+        replaceBuffer(commandPool, context,
+                      VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
                       VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, fence);
-        std::visit([&object](auto &context) { BufferContext::mapMemory(object.core, context); }, object.bufferContext);
-        object.localized = false;
+        BufferContext::mapMemory(commandPool.core, context);
     }
 
-    void BufferImageContextUtils::copyBuffers(Core &core, CommandPool &commandPool,
-                                              const std::span<const BufferContext> srcBuffers,
-                                              const std::span<const BufferContext> dstBuffers, const VkDeviceSize size,
-                                              const VkAccessFlags srcAccessMask, const VkPipelineStageFlags srcStageMask,
-                                              const Fence *const fence) {
-        safe_array::check_index_equal(static_cast<uint32_t>(srcBuffers.size()),
-                                      static_cast<uint32_t>(dstBuffers.size()), "Copy Buffer Count");
-        const VkBufferCopy copyRegion = {.srcOffset = 0, .dstOffset = 0, .size = size};
+    void BufferImageContextUtils::expose(CommandPool &commandPool, MultiframeBufferContext &context,
+                                         const Fence *const fence) {
+        for (auto &ctx: context) {
+            expose(commandPool, ctx, fence);
+        }
+    }
+
+    void BufferImageContextUtils::replaceBuffer(CommandPool &commandPool, BufferContext &context,
+                                                const VkMemoryPropertyFlags properties,
+                                                const VkAccessFlags srcAccessMask,
+                                                const VkPipelineStageFlags srcStageMask, const Fence *const fence) {
+        Core &core = commandPool.core;
+        const BufferContext newContext =
+                BufferContext::createContext(core, {.size = context.bufferSize,
+                                                    .usage = context.usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                                                    .properties = properties,
+                                                    .localization = context.localization});
         // NEW COMMAND BUFFER
         {
             const auto cex = ScopedNewCommandBufferExecutor(core, commandPool);
             const VkCommandBuffer cbh = cex.getCommandBuffer().getCommandBufferHandle();
-
-            for (size_t i = 0; i < srcBuffers.size(); ++i) {
-                BarrierUtils::cmdBufferMemoryBarrier(cbh, srcAccessMask, VK_ACCESS_TRANSFER_READ_BIT,
-                                                     srcBuffers[i].buffer, 0, size, srcStageMask,
-                                                     VK_PIPELINE_STAGE_TRANSFER_BIT);
-                vkCmdCopyBuffer(cbh, srcBuffers[i].buffer, dstBuffers[i].buffer, 1, &copyRegion);
-                BarrierUtils::cmdBufferMemoryBarrier(cbh, VK_ACCESS_TRANSFER_WRITE_BIT,
-                                                     VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
-                                                     dstBuffers[i].buffer, 0, size, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                                     VK_PIPELINE_STAGE_ALL_COMMANDS_BIT | VK_PIPELINE_STAGE_HOST_BIT);
-            }
+            BarrierUtils::cmdBufferMemoryBarrier(cbh, srcAccessMask, VK_ACCESS_TRANSFER_READ_BIT, context.buffer, 0,
+                                                 context.bufferSize, srcStageMask, VK_PIPELINE_STAGE_TRANSFER_BIT);
+            cmdCopyBuffer(cex.getCommandBuffer(), context, newContext);
+            BarrierUtils::cmdBufferMemoryBarrier(cbh, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                                 VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
+                                                 newContext.buffer, 0, newContext.bufferSize,
+                                                 VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                                 VK_PIPELINE_STAGE_ALL_COMMANDS_BIT | VK_PIPELINE_STAGE_HOST_BIT);
         }
 
         if (fence == nullptr) {
@@ -195,25 +188,11 @@ namespace merutilm::vkh {
         } else {
             fence->wait();
         }
-    }
 
-    void BufferImageContextUtils::replaceBuffer(CommandPool &commandPool, BufferObject &object,
-                                                const BufferInitInfo &info, const VkAccessFlags srcAccessMask,
-                                                const VkPipelineStageFlags srcStageMask, const Fence *const fence) {
-        Core &core = object.core;
-        if (object.multiframeEnabled) {
-            MultiframeBufferContext newBuffer = BufferContext::createMultiframeContext(core, info);
-            copyBuffers(core, commandPool, object.getBufferContextMF(), newBuffer, info.size, srcAccessMask,
-                        srcStageMask, fence);
-            BufferContext::destroyContext(core, object.getBufferContextMF());
-            object.bufferContext = std::move(newBuffer);
-        } else {
-            const BufferContext newBuffer = BufferContext::createContext(core, info);
-            copyBuffers(core, commandPool, {&object.getBufferContext(), 1}, {&newBuffer, 1}, info.size, srcAccessMask,
-                        srcStageMask, fence);
-            BufferContext::destroyContext(core, object.getBufferContext());
-            object.bufferContext = newBuffer;
-        }
+        if (context.mappedMemory != nullptr)
+            BufferContext::unmapMemory(core, context);
+        BufferContext::destroyContext(core, context);
+        context = newContext;
     }
 
     void BufferImageContextUtils::cmdClearBuffer(const VkCommandBuffer commandBuffer, const BufferContext &buffer) {

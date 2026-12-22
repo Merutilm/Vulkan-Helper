@@ -4,8 +4,6 @@
 //
 
 #pragma once
-#include <span>
-#include <vulkan-helper/engine/buffer/BufferObject.hpp>
 #include <vulkan-helper/engine/cmd/CommandPool.hpp>
 #include <vulkan-helper/engine/cmd/CommandBuffer.hpp>
 #include <vulkan-helper/engine/context/BufferContext.hpp>
@@ -40,36 +38,27 @@ namespace merutilm::vkh {
                                   const BufferContext &dstBuffer);
 
         /**
-         * Moves the buffer to the device-local memory. It cannot be updated by the host until it is exposed.
+         * Moves the buffer to the device-local memory. The host cannot access it until it is exposed.
          * @param commandPool The command pool to create a new command buffer
-         * @param object The buffer to move. its localization must not be <b>ALWAYS_EXPOSED</b>
+         * @param context The buffer to move. its localization must not be <b>ALWAYS_EXPOSED</b>, and its usage must contain <b>VK_BUFFER_USAGE_TRANSFER_SRC_BIT</b>
          * @param fence The fence to wait. If it is null, waits until the device is idle.
          */
-        static void localize(CommandPool &commandPool, BufferObject &object, const Fence *fence = nullptr);
+        static void localize(CommandPool &commandPool, BufferContext &context,
+                             const Fence *fence = nullptr);
+
+        static void localize(CommandPool &commandPool, MultiframeBufferContext &context,
+                             const Fence *fence = nullptr);
 
         /**
-         * Moves the localized buffer to the host-visible memory.
+         * Moves the localized buffer to the host-visible memory, and maps it.
          * @param commandPool The command pool to create a new command buffer
-         * @param object The buffer to move. its localization must be <b>BIDIRECTIONAL</b>
+         * @param context The buffer to move. its localization must be <b>BIDIRECTIONAL</b>, and its usage must contain <b>VK_BUFFER_USAGE_TRANSFER_SRC_BIT</b>
          * @param fence The fence to wait. If it is null, waits until the device is idle.
          */
-        static void expose(CommandPool &commandPool, BufferObject &object, const Fence *fence = nullptr);
+        static void expose(CommandPool &commandPool, BufferContext &context, const Fence *fence = nullptr);
 
-        /**
-         * Copies the buffers with a new command buffer, and waits until it is finished.
-         * @param core The vulkan core
-         * @param commandPool The command pool to create a new command buffer
-         * @param srcBuffers The source buffers to copy.
-         * @param dstBuffers The destination buffers, one for each source buffer.
-         * @param size The size of each buffer to copy.
-         * @param srcAccessMask The last access of the source buffers
-         * @param srcStageMask The last stage which uses the source buffers
-         * @param fence The fence to wait. If it is null, waits until the device is idle.
-         */
-        static void copyBuffers(Core &core, CommandPool &commandPool, std::span<const BufferContext> srcBuffers,
-                                std::span<const BufferContext> dstBuffers, VkDeviceSize size,
-                                VkAccessFlags srcAccessMask, VkPipelineStageFlags srcStageMask,
-                                const Fence *fence = nullptr);
+        static void expose(CommandPool &commandPool, MultiframeBufferContext &context,
+                           const Fence *fence = nullptr);
 
         /**
          * Fills whole buffer with zero. The buffer can be used in the next commands without an additional barrier.
@@ -116,7 +105,8 @@ namespace merutilm::vkh {
                                  uint32_t dstMipLevel);
 
     private:
-        static void replaceBuffer(CommandPool &commandPool, BufferObject &object, const BufferInitInfo &info,
-                                  VkAccessFlags srcAccessMask, VkPipelineStageFlags srcStageMask, const Fence *fence);
+        static void replaceBuffer(CommandPool &commandPool, BufferContext &context,
+                                  VkMemoryPropertyFlags properties, VkAccessFlags srcAccessMask,
+                                  VkPipelineStageFlags srcStageMask, const Fence *fence);
     };
 }

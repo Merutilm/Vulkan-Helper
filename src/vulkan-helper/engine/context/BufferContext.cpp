@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2026-02-03.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 #include <vulkan-helper/engine/context/BufferContext.hpp>
 
@@ -12,6 +13,9 @@ namespace merutilm::vkh {
         BufferContext result = {};
         BufferImageUtils::initBuffer(core, bufferInitInfo, &result.buffer, &result.bufferMemory, &result.allocationSize);
         result.bufferSize = bufferInitInfo.size;
+        result.usage = bufferInitInfo.usage;
+        result.localization = bufferInitInfo.localization;
+        result.localized = (bufferInitInfo.properties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) == 0;
         return result;
     }
 
@@ -72,10 +76,8 @@ namespace merutilm::vkh {
     }
 
     void BufferContext::destroyContext(Core & core, const MultiframeBufferContext &bufCtx) {
-        const VkDevice device = core.getLogicalDevice().getLogicalDeviceHandle();
-        for (const auto &[buffer, bufferMemory, bufferSize, allocationSize, mappedMemory]: bufCtx) {
-            vkDestroyBuffer(device, buffer, nullptr);
-            vkFreeMemory(device, bufferMemory, nullptr);
+        for (const auto &ctx: bufCtx) {
+            destroyContext(core, ctx);
         }
     }
 

@@ -22,37 +22,36 @@ namespace merutilm::vkh {
 
     void BufferObject::reloadBuffer() {
         BufferObject::cleanup();
-        localized = false;
         BufferObject::init();
     }
 
     void BufferObject::update() const {
-        checkFinalizedBeforeUpdate();
+        checkFinalizedBeforeUpdate(getBufferContext());
         memcpy(getBufferContext().mappedMemory, hostDataObject.getData().data(), hostDataObject.getTotalSizeByte());
     }
 
     void BufferObject::update(const uint32_t target) const {
-        checkFinalizedBeforeUpdate();
+        checkFinalizedBeforeUpdate(getBufferContext());
         const uint32_t offset = hostDataObject.getOffset(target);
         const uint32_t size = hostDataObject.getStride(target) * hostDataObject.getElementCount(target);
         memcpy(getBufferContext().mappedMemory + offset, hostDataObject.getData().data() + offset, size);
     }
 
     void BufferObject::updateMF(const uint32_t frameIndex) const {
-        checkFinalizedBeforeUpdate();
+        checkFinalizedBeforeUpdate(getBufferContextMF(frameIndex));
         memcpy(getBufferContextMF(frameIndex).mappedMemory, hostDataObject.getData().data(),
                hostDataObject.getTotalSizeByte());
     }
 
     void BufferObject::updateMF(const uint32_t frameIndex, const uint32_t target) const {
-        checkFinalizedBeforeUpdate();
+        checkFinalizedBeforeUpdate(getBufferContextMF(frameIndex));
         const uint32_t offset = hostDataObject.getOffset(target);
         const uint32_t size = hostDataObject.getStride(target) * hostDataObject.getElementCount(target);
         memcpy(getBufferContextMF(frameIndex).mappedMemory + offset, hostDataObject.getData().data() + offset, size);
     }
 
-    void BufferObject::checkFinalizedBeforeUpdate() const {
-        if (localized) {
+    void BufferObject::checkFinalizedBeforeUpdate(const BufferContext &context) {
+        if (context.localized) {
             throw exception_invalid_state(
                     "BufferObject::updateMF() This bufferObject is already been localized. It cannot be modified.");
         }
@@ -79,6 +78,7 @@ namespace merutilm::vkh {
                 .size = size,
                 .usage = bufferUsage | localizeFlags,
                 .properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+                .localization = bufferLocalization,
         };
 
         if (multiframeEnabled) {

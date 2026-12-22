@@ -11,18 +11,12 @@
 #include <vulkan-helper/handle/CoreHandler.hpp>
 
 namespace merutilm::vkh {
-    struct BufferImageContextUtils;
-
     class BufferObject : public CoreHandler {
         HostDataObject hostDataObject;
         VkBufferUsageFlags bufferUsage;
         std::variant<BufferContext, MultiframeBufferContext> bufferContext = {};
         BufferLocalization bufferLocalization;
-        bool localized = false;
         const bool multiframeEnabled;
-
-        /** It replaces the buffer when it is localized or exposed. */
-        friend struct BufferImageContextUtils;
 
     public:
         explicit BufferObject(Core &core, HostDataObjectManager &&dataManager, VkBufferUsageFlags bufferUsage,
@@ -72,13 +66,11 @@ namespace merutilm::vkh {
 
         void updateMF(uint32_t frameIndex, uint32_t target) const;
 
-        void checkFinalizedBeforeUpdate() const;
+        static void checkFinalizedBeforeUpdate(const BufferContext &context);
 
         [[nodiscard]] HostDataObject & getHostObject() { return hostDataObject; }
 
         [[nodiscard]] const HostDataObject & getHostObject() const { return hostDataObject; }
-
-        [[nodiscard]] bool isLocalized() const { return localized; }
 
         [[nodiscard]] bool isMultiframe() const { return multiframeEnabled; }
 

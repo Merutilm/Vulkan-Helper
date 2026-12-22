@@ -41,8 +41,8 @@ namespace merutilm::vkh {
         indexBufferIdentity->update();
 
         CommandPool temp(core);
-        BufferImageContextUtils::localize(temp, *vertexBufferIdentity);
-        BufferImageContextUtils::localize(temp, *indexBufferIdentity);
+        BufferImageContextUtils::localize(temp, vertexBufferIdentity->getBufferContext());
+        BufferImageContextUtils::localize(temp, indexBufferIdentity->getBufferContext());
 
         dummyBuffer = BufferContext::createContext(
                 core, {.size = 1,
