@@ -10,6 +10,9 @@ namespace merutilm::vkh {
         VkWriteDescriptorSet writeSet;
         VkDescriptorBufferInfo bufferInfo;
         VkDescriptorImageInfo imageInfo;
+        // acceleration structure writes chain this into writeSet.pNext (the queue is a list: addresses stay valid)
+        VkAccelerationStructureKHR accelerationStructure;
+        VkWriteDescriptorSetAccelerationStructureKHR accelerationStructureInfo;
     };
 
     using DescriptorUpdateQueue = std::list<DescriptorUpdateContext>;

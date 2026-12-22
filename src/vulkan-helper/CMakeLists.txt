@@ -29,6 +29,7 @@ add_library(vulkan-helper STATIC
         $<TARGET_OBJECTS:engine_pipeline>
         $<TARGET_OBJECTS:engine_repo>
         $<TARGET_OBJECTS:engine_sync>
+        $<TARGET_OBJECTS:engine_accel>
         $<TARGET_OBJECTS:engine_window>
 )
 

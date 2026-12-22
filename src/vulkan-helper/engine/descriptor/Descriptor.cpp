@@ -178,6 +178,30 @@ namespace merutilm::vkh {
     }
 
 
+    void Descriptor::updateAccelerationStructure(DescriptorUpdateQueue &updateQueue, const uint32_t frameIndex,
+                                                 const uint32_t descIndex, const uint32_t binding,
+                                                 const ExternAccelerationStructure &as) const {
+        updateQueue.push_back({});
+        DescriptorUpdateContext &ctx = updateQueue.back();
+        ctx.accelerationStructure = as.get(frameIndex);
+        ctx.accelerationStructureInfo = {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR,
+                                         .pNext = nullptr,
+                                         .accelerationStructureCount = 1,
+                                         .pAccelerationStructures = &ctx.accelerationStructure};
+        ctx.writeSet = {
+                .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+                .pNext = &ctx.accelerationStructureInfo,
+                .dstSet = descriptorSets[frameIndex][descIndex],
+                .dstBinding = binding,
+                .dstArrayElement = 0,
+                .descriptorCount = 1,
+                .descriptorType = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR,
+                .pImageInfo = nullptr,
+                .pBufferInfo = nullptr,
+                .pTexelBufferView = nullptr,
+        };
+    }
+
     void Descriptor::updateIndices(DescriptorUpdateQueue &updateQueue, const uint32_t frameIndex,
                                    std::vector<uint32_t> &&descIndices, std::vector<uint32_t> &&bindings) {
         for (const uint32_t descIndex: std::move(descIndices)) {
@@ -206,6 +230,10 @@ namespace merutilm::vkh {
                 else if (std::holds_alternative<std::unique_ptr<StorageImage>>(raw)) {
                     const auto &img = *std::get<std::unique_ptr<StorageImage>>(raw);
                     updateStorageImage(updateQueue, frameIndex, descIndex, binding, img);
+                }
+                else if (std::holds_alternative<std::unique_ptr<ExternAccelerationStructure>>(raw)) {
+                    const auto &as = *std::get<std::unique_ptr<ExternAccelerationStructure>>(raw);
+                    updateAccelerationStructure(updateQueue, frameIndex, descIndex, binding, as);
                 } else throw exception_invalid_state("unhandled descriptor type");
             }
         }
@@ -217,6 +245,7 @@ namespace merutilm::vkh {
         const uint32_t sampler = getElementCount<CombinedImageSampler>();
         const uint32_t inputAttachment = getElementCount<InputAttachment>();
         const uint32_t storageImage = getElementCount<StorageImage>();
+        const uint32_t accelerationStructure = getElementCount<ExternAccelerationStructure>();
         const uint32_t elements = getDescriptorElements();
 
         const uint32_t descriptorCount = getDescriptorCount();
@@ -240,6 +269,10 @@ namespace merutilm::vkh {
         if (storageImage > 0) {
             sizes.push_back(
                     {.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, .descriptorCount = storageImage * descriptorCount});
+        }
+        if (accelerationStructure > 0) {
+            sizes.push_back({.type = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR,
+                             .descriptorCount = accelerationStructure * descriptorCount});
         }
 
         const VkDescriptorPoolCreateInfo descriptorPoolInfo = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,

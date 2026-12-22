@@ -107,6 +107,9 @@ namespace merutilm::vkh {
         void updateStorageImage(DescriptorUpdateQueue &updateQueue, uint32_t frameIndex, uint32_t descIndex,
                                 uint32_t binding, const StorageImage &storageImage) const;
 
+        void updateAccelerationStructure(DescriptorUpdateQueue &updateQueue, uint32_t frameIndex, uint32_t descIndex,
+                                         uint32_t binding, const ExternAccelerationStructure &as) const;
+
 
 
         void updateIndices(DescriptorUpdateQueue &updateQueue, uint32_t frameIndex, std::vector<uint32_t> &&descIndices,

@@ -6,6 +6,7 @@
 #include <vulkan-helper/handle/Handler.hpp>
 #include "Instance.hpp"
 #include "PhysicalDeviceLoader.hpp"
+#include "AccelerationStructureFunctions.hpp"
 #include "vulkan-helper/base/logger.hpp"
 
 namespace merutilm::vkh {
@@ -16,6 +17,7 @@ namespace merutilm::vkh {
         VkQueue graphicsQueue = nullptr;
         VkQueue presentQueue = nullptr;
         bool bufferDeviceAddressEnabled = false;
+        AccelerationStructureFunctions accelerationStructureFunctions = {};
 
         std::recursive_mutex queueMutex;
 
@@ -39,6 +41,14 @@ namespace merutilm::vkh {
         [[nodiscard]] VkQueue getPresentQueue() const { return presentQueue; }
 
         [[nodiscard]] bool isBufferDeviceAddressEnabled() const { return bufferDeviceAddressEnabled; }
+
+        /** Throws unless the device was created with the accelerationStructure feature (and its extension). */
+        [[nodiscard]] const AccelerationStructureFunctions &getAccelerationStructureFunctions() const {
+            if (!accelerationStructureFunctions.loaded()) {
+                throw exception_invalid_state("acceleration structures were not requested (DeviceFeatureRequest)");
+            }
+            return accelerationStructureFunctions;
+        }
 
         std::recursive_mutex &getQueueMutex() { return queueMutex; }
 

@@ -14,6 +14,7 @@
 #include <vulkan-helper/hash/VectorHasher.hpp>
 
 #include "vulkan-helper/engine/buffer/ExternShaderStorage.hpp"
+#include "vulkan-helper/engine/accel/ExternAccelerationStructure.hpp"
 
 namespace merutilm::vkh {
     using DescriptorSetLayoutBuilder = std::vector<DescriptorSetLayoutBuildType>;
@@ -22,7 +23,8 @@ namespace merutilm::vkh {
 
     using DescriptorType = std::variant<std::unique_ptr<Uniform>, std::unique_ptr<ShaderStorage>,
                                         std::unique_ptr<CombinedImageSampler>, std::unique_ptr<InputAttachment>,
-                                        std::unique_ptr<StorageImage>, std::unique_ptr<ExternShaderStorage>>;
+                                        std::unique_ptr<StorageImage>, std::unique_ptr<ExternShaderStorage>,
+                                        std::unique_ptr<ExternAccelerationStructure>>;
 
 
     struct DescriptorManager {
@@ -55,6 +57,9 @@ namespace merutilm::vkh {
 
         void appendStorageImage(uint32_t bindingExpected, VkShaderStageFlags useStage,
                                 std::unique_ptr<StorageImage> &&image);
+
+        void appendAccelerationStructure(uint32_t bindingExpected, VkShaderStageFlags useStage,
+                                         std::unique_ptr<ExternAccelerationStructure> &&accelerationStructure);
     };
 
 

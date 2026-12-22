@@ -49,4 +49,13 @@ namespace merutilm::vkh {
         data.emplace_back(std::move(image));
         layoutBuilder.emplace_back(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, useStage);
     }
+
+    void DescriptorManager::appendAccelerationStructure(
+            const uint32_t bindingExpected, const VkShaderStageFlags useStage,
+            std::unique_ptr<ExternAccelerationStructure> &&accelerationStructure) {
+        safe_array::check_index_equal(bindingExpected, static_cast<uint32_t>(data.size()),
+                                      "Descriptor acceleration structure add");
+        data.emplace_back(std::move(accelerationStructure));
+        layoutBuilder.emplace_back(VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, useStage);
+    }
 } // namespace merutilm::vkh

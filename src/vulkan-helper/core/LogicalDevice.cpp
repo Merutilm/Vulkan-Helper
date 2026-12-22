@@ -133,6 +133,10 @@ namespace merutilm::vkh {
         vkGetDeviceQueue(logicalDevice, physicalDevice.getQueueFamilyIndices().graphicsAndComputeFamily.value(), 0,
                          &graphicsQueue);
         vkGetDeviceQueue(logicalDevice, physicalDevice.getQueueFamilyIndices().presentFamily.value(), 0, &presentQueue);
+
+        if (requested.accelerationStructure && requested.accelerationStructure->accelerationStructure == VK_TRUE) {
+            accelerationStructureFunctions = AccelerationStructureFunctions::load(logicalDevice);
+        }
     }
 
 

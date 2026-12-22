@@ -1,4 +1,5 @@
 
+add_subdirectory(accel)
 add_subdirectory(buffer)
 add_subdirectory(cmd)
 add_subdirectory(configurator)
