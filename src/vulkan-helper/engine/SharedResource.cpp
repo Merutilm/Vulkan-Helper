@@ -1,10 +1,12 @@
 //
 // Created by Merutilm on 2026-05-11.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #include <vulkan-helper/engine/SharedResource.hpp>
 
 #include "vulkan-helper/engine/wrapped/Vertex.hpp"
+#include "vulkan-helper/util/BufferImageContextUtils.hpp"
 
 namespace merutilm::vkh {
 
@@ -39,8 +41,8 @@ namespace merutilm::vkh {
         indexBufferIdentity->update();
 
         CommandPool temp(core);
-        vertexBufferIdentity->localize(temp);
-        indexBufferIdentity->localize(temp);
+        BufferImageContextUtils::localize(temp, *vertexBufferIdentity);
+        BufferImageContextUtils::localize(temp, *indexBufferIdentity);
 
         dummyBuffer = BufferContext::createContext(
                 core, {.size = 1,

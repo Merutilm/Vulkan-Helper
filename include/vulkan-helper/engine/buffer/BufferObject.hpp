@@ -1,17 +1,18 @@
 //
 // Created by Merutilm on 2025-07-10.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #pragma once
 #include <vulkan-helper/engine/buffer/HostDataObject.hpp>
-#include <vulkan-helper/engine/cmd/CommandPool.hpp>
 #include <vulkan-helper/engine/context/BufferContext.hpp>
 #include <vulkan-helper/engine/manage/HostDataObjectManager.hpp>
-#include <vulkan-helper/engine/sync/Fence.hpp>
 #include <vulkan-helper/engine/wrapped/BufferLocalization.hpp>
 #include <vulkan-helper/handle/CoreHandler.hpp>
 
 namespace merutilm::vkh {
+    struct BufferImageContextUtils;
+
     class BufferObject : public CoreHandler {
         HostDataObject hostDataObject;
         VkBufferUsageFlags bufferUsage;
@@ -19,6 +20,9 @@ namespace merutilm::vkh {
         BufferLocalization bufferLocalization;
         bool localized = false;
         const bool multiframeEnabled;
+
+        /** It replaces the buffer when it is localized or exposed. */
+        friend struct BufferImageContextUtils;
 
     public:
         explicit BufferObject(Core &core, HostDataObjectManager &&dataManager, VkBufferUsageFlags bufferUsage,
@@ -35,10 +39,6 @@ namespace merutilm::vkh {
         BufferObject(BufferObject &&) = delete;
 
         BufferObject &operator=(BufferObject &&) noexcept = delete;
-
-        void localize(CommandPool & commandPool, const Fence * fence = VK_NULL_HANDLE);
-
-        void expose(CommandPool & commandPool, const Fence * fence = VK_NULL_HANDLE);
 
         [[nodiscard]] MultiframeBufferContext &getBufferContextMF() {
             if (multiframeEnabled) return std::get<MultiframeBufferContext>(bufferContext);
