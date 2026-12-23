@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-07-09.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #include <vulkan-helper/base/config.hpp>
@@ -58,8 +59,8 @@ namespace merutilm::vkh {
                 .pQueueCreateInfos = &queueCreateInfo,
                 .enabledLayerCount = config::ENABLE_VALIDATION ? 1 : 0,
                 .ppEnabledLayerNames = config::ENABLE_VALIDATION ? &Debugger::VALIDATION_LAYER : nullptr,
-                .enabledExtensionCount = static_cast<uint32_t>(instance.getApplicationCreateInfo().deviceExtensions.size()),
-                .ppEnabledExtensionNames = instance.getApplicationCreateInfo().deviceExtensions.data(),
+                .enabledExtensionCount = static_cast<uint32_t>(physicalDevice.getEnabledDeviceExtensions().size()),
+                .ppEnabledExtensionNames = physicalDevice.getEnabledDeviceExtensions().data(),
                 .pEnabledFeatures = &physicalDevice.getPhysicalDeviceFeatures()};
 
         if (vkCreateDevice(physicalDevice.getPhysicalDeviceHandle(), &createInfo, nullptr, &logicalDevice) !=

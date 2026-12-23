@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-07-10.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #pragma once
@@ -33,7 +34,7 @@ namespace merutilm::vkh {
                                         VkDeviceSize *capacity);
         static void allocateMemory(VkDevice device, const VkPhysicalDeviceMemoryProperties &memProperties,
                             const VkMemoryRequirements &memRequirements, VkMemoryPropertyFlags properties,
-                            VkDeviceMemory *memory);
+                            VkDeviceMemory *memory, const void *pNext = nullptr);
 
         static void createImageView(VkDevice device, VkImage image, VkImageViewType imageViewType, VkFormat imageFormat, VkImageView *writeImageView);
 
@@ -50,12 +51,13 @@ namespace merutilm::vkh {
                                VkDeviceSize *allocationSize);
 
         static void createBuffer(VkDevice device, VkDeviceSize size, VkBufferUsageFlags usage,
-                                 VkBuffer *buffer);
+                                 VkBuffer *buffer, VkExternalMemoryHandleTypeFlags exportHandleTypes = 0);
 
 
         static void allocateBufferMemory(VkDevice device, const VkPhysicalDeviceMemoryProperties &memProperties,
                                          VkMemoryPropertyFlags properties, VkBuffer buffer,
-                                         VkDeviceMemory *bufferMemory, VkDeviceSize *allocationSize);
+                                         VkDeviceMemory *bufferMemory, VkDeviceSize *allocationSize,
+                                         VkExternalMemoryHandleTypeFlags exportHandleTypes = 0);
 
 
         static uint32_t findMemoryTypeIndex(const VkPhysicalDeviceMemoryProperties &memProperties,

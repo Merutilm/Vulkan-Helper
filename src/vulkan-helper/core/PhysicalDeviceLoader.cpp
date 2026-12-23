@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-07-09.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #include <vulkan-helper/core/PhysicalDeviceLoader.hpp>
@@ -21,6 +22,11 @@ namespace merutilm::vkh {
         VkSurfaceCapabilitiesKHR surfaceCapabilities;
         vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physicalDevice, surface, &surfaceCapabilities);
         return surfaceCapabilities;
+    }
+
+    bool PhysicalDeviceLoader::isDeviceExtensionEnabled(const std::string_view extension) const {
+        return std::ranges::any_of(enabledDeviceExtensions,
+                                   [&extension](const char *enabled) { return extension == enabled; });
     }
 
     void PhysicalDeviceLoader::init() {
@@ -59,6 +65,11 @@ namespace merutilm::vkh {
                 vkGetPhysicalDeviceMemoryProperties(physicalDevice, &physicalDeviceMemoryProperties);
                 vkGetPhysicalDeviceFeatures(physicalDevice, &physicalDeviceFeatures);
                 queueFamilyIndices = PhysicalDeviceUtils::findQueueFamilies(pd, surface);
+                enabledDeviceExtensions = instance.getApplicationCreateInfo().deviceExtensions;
+                for (const char *extension: instance.getApplicationCreateInfo().optionalDeviceExtensions) {
+                    if (PhysicalDeviceUtils::checkDeviceExtensionSupport(pd, {extension}))
+                        enabledDeviceExtensions.push_back(extension);
+                }
                 return;
             }
         }

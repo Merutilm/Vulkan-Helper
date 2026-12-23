@@ -108,8 +108,8 @@ namespace merutilm::vkh {
     }
 
     void BufferImageContextUtils::cmdCopyBuffer(const CommandBuffer &commandBuffer, const BufferContext &srcBuffer,
-                                                const BufferContext &dstBuffer) {
-        const VkBufferCopy copyRegion = {.srcOffset = 0, .dstOffset = 0, .size = srcBuffer.bufferSize};
+                                                const BufferContext &dstBuffer, const VkDeviceSize dstOffset) {
+        const VkBufferCopy copyRegion = {.srcOffset = 0, .dstOffset = dstOffset, .size = srcBuffer.bufferSize};
         vkCmdCopyBuffer(commandBuffer.getCommandBufferHandle(), srcBuffer.buffer, dstBuffer.buffer, 1, &copyRegion);
     }
 

@@ -15,6 +15,11 @@ namespace merutilm::vkh {
         VkBufferUsageFlags usage;
         VkMemoryPropertyFlags properties;
         BufferLocalization localization = BufferLocalization::ALWAYS_EXPOSED;
+        /**
+         * If it is not 0, the memory can be exported to the other API. It is allocated as a dedicated memory,
+         * and the extension of the handle type must be enabled.
+         */
+        VkExternalMemoryHandleTypeFlags exportHandleTypes = 0;
     };
 
 

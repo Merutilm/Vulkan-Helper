@@ -33,9 +33,10 @@ namespace merutilm::vkh {
          * @param commandBuffer The command buffer to record
          * @param srcBuffer The source buffer to copy.
          * @param dstBuffer The destination buffer to copy.
+         * @param dstOffset The position to place the source buffer in the destination buffer, in bytes.
          */
         static void cmdCopyBuffer(const CommandBuffer &commandBuffer, const BufferContext &srcBuffer,
-                                  const BufferContext &dstBuffer);
+                                  const BufferContext &dstBuffer, VkDeviceSize dstOffset = 0);
 
         /**
          * Moves the buffer to the device-local memory. The host cannot access it until it is exposed.
