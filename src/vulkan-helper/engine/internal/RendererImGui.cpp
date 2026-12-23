@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 7/7/26.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #ifdef VKH_USE_IMGUI
@@ -23,7 +24,7 @@ namespace merutilm::vkh {
 
     }
     void RendererImGui::beforeCmdRender() {
-        std::scoped_lock lock(engine.getCore().getLogicalDevice().getQueueMutex());
+        // Do not lock the queue mutex here, renderFunc can wait for the threads which are using the queue.
         ImGui_ImplVulkan_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
