@@ -36,6 +36,12 @@ namespace merutilm::vkh {
 
 
     protected:
+        /**
+         * Alpha blending of the output over the attachment (src alpha, one minus src alpha). Default true. Passes that
+         * store data in alpha (not coverage) override this with false, so the attachment receives the colour as is.
+         */
+        [[nodiscard]] virtual bool useAlphaBlending() const { return true; }
+
         [[nodiscard]] VertexBuffer & getVertexBuffer() override { return *engine.getSharedResource().vertexBufferIdentity; }
 
         [[nodiscard]] IndexBuffer & getIndexBuffer() override { return *engine.getSharedResource().indexBufferIdentity; }
