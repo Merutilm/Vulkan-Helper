@@ -24,7 +24,8 @@ namespace merutilm::vkh {
             bool depthTest = true;
             bool depthWrite = true;
             VkCompareOp depthCompareOp = VK_COMPARE_OP_LESS;
-            bool blend = false;
+            bool blend = false;    // alpha blending (src alpha, one minus src alpha)
+            bool additive = false; // with blend: src * 1 + dst * 1 (alpha kept), for glows and particles
             uint32_t colorAttachmentCount = 1;
         };
 
