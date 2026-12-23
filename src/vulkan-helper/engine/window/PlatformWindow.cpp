@@ -1,6 +1,7 @@
 
 //
 // Created by Merutilm on 2026-02-07.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 
 #include <vulkan-helper/base/logger.hpp>
 #include <vulkan-helper/engine/window/PlatformWindow.hpp>
@@ -18,7 +19,7 @@ namespace merutilm::vkh {
 
     void PlatformWindow::start() {
         using namespace std::chrono;
-        startTime = high_resolution_clock::now();
+        startTime = steady_clock::now();
         eventSystem.applicationLifecycle.onStart.invoke();
         updateTime();
         auto started = getTime();
@@ -246,7 +247,7 @@ namespace merutilm::vkh {
     void PlatformWindow::updateTime() {
 
         using namespace std::chrono;
-        const time_point<high_resolution_clock> currentTime = high_resolution_clock::now();
+        const time_point<steady_clock> currentTime = steady_clock::now();
         time = std::chrono::duration_cast<duration<double>>(currentTime - startTime).count();
     }
 

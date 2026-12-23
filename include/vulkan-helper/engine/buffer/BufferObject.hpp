@@ -1,13 +1,12 @@
 //
 // Created by Merutilm on 2025-07-10.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #pragma once
 #include <vulkan-helper/engine/buffer/HostDataObject.hpp>
-#include <vulkan-helper/engine/cmd/CommandPool.hpp>
 #include <vulkan-helper/engine/context/BufferContext.hpp>
 #include <vulkan-helper/engine/manage/HostDataObjectManager.hpp>
-#include <vulkan-helper/engine/sync/Fence.hpp>
 #include <vulkan-helper/engine/wrapped/BufferLocalization.hpp>
 #include <vulkan-helper/handle/CoreHandler.hpp>
 
@@ -17,7 +16,6 @@ namespace merutilm::vkh {
         VkBufferUsageFlags bufferUsage;
         std::variant<BufferContext, MultiframeBufferContext> bufferContext = {};
         BufferLocalization bufferLocalization;
-        bool localized = false;
         const bool multiframeEnabled;
 
     public:
@@ -35,10 +33,6 @@ namespace merutilm::vkh {
         BufferObject(BufferObject &&) = delete;
 
         BufferObject &operator=(BufferObject &&) noexcept = delete;
-
-        void localize(CommandPool & commandPool, const Fence * fence = VK_NULL_HANDLE);
-
-        void expose(CommandPool & commandPool, const Fence * fence = VK_NULL_HANDLE);
 
         [[nodiscard]] MultiframeBufferContext &getBufferContextMF() {
             if (multiframeEnabled) return std::get<MultiframeBufferContext>(bufferContext);
@@ -72,13 +66,11 @@ namespace merutilm::vkh {
 
         void updateMF(uint32_t frameIndex, uint32_t target) const;
 
-        void checkFinalizedBeforeUpdate() const;
+        static void checkFinalizedBeforeUpdate(const BufferContext &context);
 
         [[nodiscard]] HostDataObject & getHostObject() { return hostDataObject; }
 
         [[nodiscard]] const HostDataObject & getHostObject() const { return hostDataObject; }
-
-        [[nodiscard]] bool isLocalized() const { return localized; }
 
         [[nodiscard]] bool isMultiframe() const { return multiframeEnabled; }
 

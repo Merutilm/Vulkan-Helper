@@ -1,11 +1,13 @@
 //
 // Created by Merutilm on 2026-02-03.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #include <vulkan-helper/engine/executor/ScopedNewCommandBufferExecutor.hpp>
 #include <vulkan-helper/util/BufferImageContextUtils.hpp>
 
 #include <cstring>
+#include <vulkan-helper/base/logger.hpp>
 #include <vulkan-helper/util/BarrierUtils.hpp>
 
 namespace merutilm::vkh {
@@ -186,8 +188,8 @@ namespace merutilm::vkh {
     }
 
     void BufferImageContextUtils::cmdCopyBuffer(const CommandBuffer &commandBuffer, const BufferContext &srcBuffer,
-                                                const BufferContext &dstBuffer) {
-        const VkBufferCopy copyRegion = {.srcOffset = 0, .dstOffset = 0, .size = srcBuffer.bufferSize};
+                                                const BufferContext &dstBuffer, const VkDeviceSize dstOffset) {
+        const VkBufferCopy copyRegion = {.srcOffset = 0, .dstOffset = dstOffset, .size = srcBuffer.bufferSize};
         vkCmdCopyBuffer(commandBuffer.getCommandBufferHandle(), srcBuffer.buffer, dstBuffer.buffer, 1, &copyRegion);
     }
 
@@ -244,6 +246,106 @@ namespace merutilm::vkh {
         BufferContext::unmapMemory(core, staging);
         BufferContext::destroyContext(core, staging);
         return result;
+    }
+
+    void BufferImageContextUtils::localize(CommandPool &commandPool, BufferContext &context,
+                                           const Fence *const fence) {
+        if (context.localized) {
+            logger::log_err_silent("Double-call of BufferImageContextUtils::localize()");
+            return;
+        }
+        if (context.localization == BufferLocalization::ALWAYS_EXPOSED) {
+            logger::log_err_silent("Localize is not allowed : BufferLocalization is ALWAYS_EXPOSED");
+            return;
+        }
+
+        replaceBuffer(commandPool, context, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, VK_ACCESS_HOST_WRITE_BIT,
+                      VK_PIPELINE_STAGE_HOST_BIT, fence);
+    }
+
+    void BufferImageContextUtils::localize(CommandPool &commandPool, MultiframeBufferContext &context,
+                                           const Fence *const fence) {
+        for (auto &ctx: context) {
+            localize(commandPool, ctx, fence);
+        }
+    }
+
+    void BufferImageContextUtils::expose(CommandPool &commandPool, BufferContext &context,
+                                         const Fence *const fence) {
+        if (!context.localized) {
+            logger::log_err_silent("Double-call of BufferImageContextUtils::expose()");
+            return;
+        }
+        if (context.localization != BufferLocalization::BIDIRECTIONAL) {
+            logger::log_err_silent("Expose is not allowed : BufferLocalization is not BIDIRECTIONAL");
+            return;
+        }
+
+        replaceBuffer(commandPool, context,
+                      VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+                      VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, fence);
+        BufferContext::mapMemory(commandPool.core, context);
+    }
+
+    void BufferImageContextUtils::expose(CommandPool &commandPool, MultiframeBufferContext &context,
+                                         const Fence *const fence) {
+        for (auto &ctx: context) {
+            expose(commandPool, ctx, fence);
+        }
+    }
+
+    void BufferImageContextUtils::replaceBuffer(CommandPool &commandPool, BufferContext &context,
+                                                const VkMemoryPropertyFlags properties,
+                                                const VkAccessFlags srcAccessMask,
+                                                const VkPipelineStageFlags srcStageMask, const Fence *const fence) {
+        Core &core = commandPool.core;
+        const BufferContext newContext =
+                BufferContext::createContext(core, {.size = context.bufferSize,
+                                                    .usage = context.usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                                                    .properties = properties,
+                                                    .localization = context.localization});
+        // NEW COMMAND BUFFER
+        {
+            const auto cex = ScopedNewCommandBufferExecutor(core, commandPool);
+            const VkCommandBuffer cbh = cex.getCommandBuffer().getCommandBufferHandle();
+            BarrierUtils::cmdBufferMemoryBarrier(cbh, srcAccessMask, VK_ACCESS_TRANSFER_READ_BIT, context.buffer, 0,
+                                                 context.bufferSize, srcStageMask, VK_PIPELINE_STAGE_TRANSFER_BIT);
+            cmdCopyBuffer(cex.getCommandBuffer(), context, newContext);
+            BarrierUtils::cmdBufferMemoryBarrier(cbh, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                                 VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
+                                                 newContext.buffer, 0, newContext.bufferSize,
+                                                 VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                                 VK_PIPELINE_STAGE_ALL_COMMANDS_BIT | VK_PIPELINE_STAGE_HOST_BIT);
+        }
+
+        if (fence == nullptr) {
+            core.getLogicalDevice().waitDeviceIdle();
+        } else {
+            fence->wait();
+        }
+
+        if (context.mappedMemory != nullptr)
+            BufferContext::unmapMemory(core, context);
+        BufferContext::destroyContext(core, context);
+        context = newContext;
+    }
+
+    void BufferImageContextUtils::cmdClearBuffer(const VkCommandBuffer commandBuffer, const BufferContext &buffer) {
+        vkCmdFillBuffer(commandBuffer, buffer.buffer, 0, VK_WHOLE_SIZE, 0);
+        BarrierUtils::cmdBufferMemoryBarrier(commandBuffer, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                             VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT, buffer.buffer, 0,
+                                             VK_WHOLE_SIZE, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                             VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
+    }
+
+    void BufferImageContextUtils::cmdClearImage(const VkCommandBuffer commandBuffer, const ImageContext &context,
+                                                const VkClearColorValue &color) {
+        const VkImageSubresourceRange range = {.aspectMask = context.aspect,
+                                               .baseMipLevel = 0,
+                                               .levelCount = 1,
+                                               .baseArrayLayer = 0,
+                                               .layerCount = 1};
+        vkCmdClearColorImage(commandBuffer, context.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &range);
     }
 
     void BufferImageContextUtils::cmdCopyImageToBuffer(const CommandBuffer &commandBuffer, const ImageContext &context,

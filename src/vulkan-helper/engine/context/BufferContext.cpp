@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2026-02-03.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 #include <vulkan-helper/engine/context/BufferContext.hpp>
 
@@ -23,6 +24,9 @@ namespace merutilm::vkh {
                                &result.allocationSize);
         result.bufferMemory = allocator.getDeviceMemory(result.allocation);
         result.bufferSize = bufferInitInfo.size;
+        result.usage = bufferInitInfo.usage;
+        result.localization = bufferInitInfo.localization;
+        result.localized = (bufferInitInfo.properties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) == 0;
         return result;
     }
 

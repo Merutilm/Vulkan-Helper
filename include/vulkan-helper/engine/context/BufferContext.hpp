@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-09-05.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #pragma once
@@ -23,6 +24,11 @@ namespace merutilm::vkh {
         VkDeviceSize bufferSize = 0;
         VkDeviceSize allocationSize = 0;
         std::byte *mappedMemory = nullptr;
+        VkBufferUsageFlags usage = 0;
+        /** The allowed directions to move the buffer. */
+        BufferLocalization localization = BufferLocalization::ALWAYS_EXPOSED;
+        /** true if the buffer is in the device-local memory, the host cannot access it. */
+        bool localized = false;
 
         static BufferContext createContext(Core & core, const BufferInitInfo &bufferInitInfo);
 

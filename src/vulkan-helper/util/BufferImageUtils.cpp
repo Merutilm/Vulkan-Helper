@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2026-02-03.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #include <vulkan-helper/util/BufferImageUtils.hpp>
@@ -62,10 +63,11 @@ namespace merutilm::vkh {
 
     void BufferImageUtils::allocateMemory(const VkDevice device, const VkPhysicalDeviceMemoryProperties &memProperties,
                                           const VkMemoryRequirements &memRequirements,
-                                          const VkMemoryPropertyFlags properties, VkDeviceMemory *memory) {
+                                          const VkMemoryPropertyFlags properties, VkDeviceMemory *memory,
+                                          const void *pNext) {
         VkMemoryAllocateInfo allocInfo = {
                 .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
-                .pNext = nullptr,
+                .pNext = pNext,
                 .allocationSize = memRequirements.size,
                 .memoryTypeIndex = findMemoryTypeIndex(memProperties, memRequirements.memoryTypeBits, properties),
         };
@@ -159,15 +161,20 @@ namespace merutilm::vkh {
     void BufferImageUtils::initBuffer(const VkDevice device, const VkPhysicalDeviceMemoryProperties &memProperties,
                                       const BufferInitInfo &bii, VkBuffer *buffer, VkDeviceMemory *bufferMemory,
                                       VkDeviceSize *allocationSize) {
-        createBuffer(device, bii.size, bii.usage, buffer);
-        allocateBufferMemory(device, memProperties, bii.properties, *buffer, bufferMemory, allocationSize);
+        createBuffer(device, bii.size, bii.usage, buffer, bii.exportHandleTypes);
+        allocateBufferMemory(device, memProperties, bii.properties, *buffer, bufferMemory, allocationSize,
+                             bii.exportHandleTypes);
         vkBindBufferMemory(device, *buffer, *bufferMemory, 0);
     }
 
     void BufferImageUtils::createBuffer(const VkDevice device, const VkDeviceSize size, const VkBufferUsageFlags usage,
-                                        VkBuffer *buffer) {
+                                        VkBuffer *buffer, const VkExternalMemoryHandleTypeFlags exportHandleTypes) {
+        const VkExternalMemoryBufferCreateInfo externalInfo = {
+                .sType = VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_BUFFER_CREATE_INFO,
+                .pNext = nullptr,
+                .handleTypes = exportHandleTypes};
         const VkBufferCreateInfo bufferInfo = {.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-                                               .pNext = nullptr,
+                                               .pNext = exportHandleTypes == 0 ? nullptr : &externalInfo,
                                                .flags = 0,
                                                .size = size,
                                                .usage = usage,
@@ -182,10 +189,20 @@ namespace merutilm::vkh {
     void BufferImageUtils::allocateBufferMemory(const VkDevice device,
                                                 const VkPhysicalDeviceMemoryProperties &memProperties,
                                                 const VkMemoryPropertyFlags properties, const VkBuffer buffer,
-                                                VkDeviceMemory *bufferMemory, VkDeviceSize *allocationSize) {
+                                                VkDeviceMemory *bufferMemory, VkDeviceSize *allocationSize,
+                                                const VkExternalMemoryHandleTypeFlags exportHandleTypes) {
         VkMemoryRequirements memRequirements;
         vkGetBufferMemoryRequirements(device, buffer, &memRequirements);
-        allocateMemory(device, memProperties, memRequirements, properties, bufferMemory);
+        const VkMemoryDedicatedAllocateInfo dedicatedInfo = {
+                .sType = VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO,
+                .pNext = nullptr,
+                .image = VK_NULL_HANDLE,
+                .buffer = buffer};
+        const VkExportMemoryAllocateInfo exportInfo = {.sType = VK_STRUCTURE_TYPE_EXPORT_MEMORY_ALLOCATE_INFO,
+                                                       .pNext = &dedicatedInfo,
+                                                       .handleTypes = exportHandleTypes};
+        allocateMemory(device, memProperties, memRequirements, properties, bufferMemory,
+                       exportHandleTypes == 0 ? nullptr : &exportInfo);
         *allocationSize = memRequirements.size;
     }
 

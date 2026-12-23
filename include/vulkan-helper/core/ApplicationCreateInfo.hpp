@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 10/8/26.
+// Modified by Claude Opus 5.6 on 2026-12-23.
 //
 
 #pragma once
@@ -17,5 +18,7 @@ namespace merutilm::vkh {
          * wins). Default keeps the original policy: discrete GPUs only.
          */
         std::vector<VkPhysicalDeviceType> acceptedDeviceTypes = {VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU};
+        /** Enabled only if the device supports it. The device is available even if it does not support them. */
+        std::vector<const char *> optionalDeviceExtensions = {};
     };
 }
