@@ -21,6 +21,15 @@ namespace merutilm::vkh {
                                                     const std::byte *data);
 
         /**
+        * Creates a 2D array image (VK_IMAGE_VIEW_TYPE_2D_ARRAY) from tightly packed layers of RGBA8-style texels
+        * (texelBytes per texel, layer after layer), with a full mip chain generated for every layer.
+        * Result layout is <b>VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL.</b>
+        */
+        static ImageContext imageArrayFromBytes(Core &core, CommandPool &commandPool, VkFormat format, uint32_t width,
+                                                uint32_t height, uint32_t layers, uint32_t texelBytes,
+                                                const std::byte *data);
+
+        /**
         * Creates image from file path. result layout is <b>VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL.</b>
         */
         static ImageContext imageFromPath(Core & core, CommandPool & commandPool, VkFormat format, bool useMipmap,

@@ -30,13 +30,13 @@ namespace merutilm::vkh {
         allocator.createImage(createInfo, imageInitInfo.properties, &result.image, &result.allocation, &result.capacity);
         result.imageMemory = allocator.getDeviceMemory(result.allocation);
         BufferImageUtils::createImageView(device, result.image, imageInitInfo.imageViewType, imageInitInfo.imageFormat,
-                                          &result.imageView);
+                                          &result.imageView, imageInitInfo.arrayLayers);
         if (mipLevels == 1) {
             result.mipmappedImageView = result.imageView;
         } else {
             BufferImageUtils::createMipmappedImageView(device, result.image, imageInitInfo.imageViewType,
                                                        imageInitInfo.imageFormat, mipLevels,
-                                                       &result.mipmappedImageView);
+                                                       &result.mipmappedImageView, imageInitInfo.arrayLayers);
         }
         result.imageFormat = imageInitInfo.imageFormat;
         result.aspect = BufferImageUtils::getAspectMask(result.imageFormat);

@@ -35,10 +35,10 @@ namespace merutilm::vkh {
                             const VkMemoryRequirements &memRequirements, VkMemoryPropertyFlags properties,
                             VkDeviceMemory *memory);
 
-        static void createImageView(VkDevice device, VkImage image, VkImageViewType imageViewType, VkFormat imageFormat, VkImageView *writeImageView);
+        static void createImageView(VkDevice device, VkImage image, VkImageViewType imageViewType, VkFormat imageFormat, VkImageView *writeImageView, uint32_t layerCount = 1);
 
         static void createMipmappedImageView(VkDevice device, VkImage image, VkImageViewType imageViewType,
-                                             VkFormat imageFormat, uint32_t mipLevels, VkImageView *mipmappedImageView);
+                                             VkFormat imageFormat, uint32_t mipLevels, VkImageView *mipmappedImageView, uint32_t layerCount = 1);
 
         static VkImageAspectFlags getAspectMask(VkFormat format);
 

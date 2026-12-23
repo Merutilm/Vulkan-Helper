@@ -87,7 +87,7 @@ namespace merutilm::vkh {
 
     void BufferImageUtils::createImageView(const VkDevice device, const VkImage image,
                                            const VkImageViewType imageViewType, const VkFormat imageFormat,
-                                           VkImageView *writeImageView) {
+                                           VkImageView *writeImageView, const uint32_t layerCount) {
         const VkImageViewCreateInfo viewInfo = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
                                                 .pNext = nullptr,
                                                 .flags = 0,
@@ -105,7 +105,7 @@ namespace merutilm::vkh {
                                                                      .baseMipLevel = 0,
                                                                      .levelCount = 1,
                                                                      .baseArrayLayer = 0,
-                                                                     .layerCount = 1}};
+                                                                     .layerCount = layerCount}};
         if (vkCreateImageView(device, &viewInfo, nullptr, writeImageView) != VK_SUCCESS) {
             throw exception_init("Failed to create image view!");
         }
@@ -113,7 +113,8 @@ namespace merutilm::vkh {
 
     void BufferImageUtils::createMipmappedImageView(const VkDevice device, const VkImage image,
                                                     const VkImageViewType imageViewType, const VkFormat imageFormat,
-                                                    const uint32_t mipLevels, VkImageView *mipmappedImageView) {
+                                                    const uint32_t mipLevels, VkImageView *mipmappedImageView,
+                                                    const uint32_t layerCount) {
         const VkImageViewCreateInfo viewInfo = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
                                                 .pNext = nullptr,
                                                 .flags = 0,
@@ -131,7 +132,7 @@ namespace merutilm::vkh {
                                                                      .baseMipLevel = 0,
                                                                      .levelCount = mipLevels,
                                                                      .baseArrayLayer = 0,
-                                                                     .layerCount = 1}};
+                                                                     .layerCount = layerCount}};
         if (vkCreateImageView(device, &viewInfo, nullptr, mipmappedImageView) != VK_SUCCESS) {
             throw exception_init("Failed to create image view!");
         }
