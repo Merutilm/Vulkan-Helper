@@ -57,7 +57,8 @@ namespace merutilm::vkh {
         VkDebugUtilsMessengerCreateInfoEXT debugMessengerCreateInfo = Debugger::populateDebugMessengerCreateInfo();
         const VkInstanceCreateInfo instanceCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
-            .pNext = &debugMessengerCreateInfo,
+            // the messenger may only be chained when VK_EXT_debug_utils is enabled (VUID-VkInstanceCreateInfo-pNext-04926)
+            .pNext = config::ENABLE_VALIDATION ? &debugMessengerCreateInfo : nullptr,
             .flags = 0,
             .pApplicationInfo = &applicationInfo,
             .enabledLayerCount = config::ENABLE_VALIDATION ? 1u : 0,

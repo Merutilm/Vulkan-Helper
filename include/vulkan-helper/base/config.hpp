@@ -5,7 +5,8 @@
 #pragma once
 
 namespace merutilm::vkh::config {
-#ifdef NDEBUG
+// VKH_FORCE_VALIDATION: validation layer + debug messenger in optimized builds too
+#if defined(NDEBUG) && !defined(VKH_FORCE_VALIDATION)
     static constexpr bool ENABLE_VALIDATION = false;
 #else
     static constexpr bool ENABLE_VALIDATION = true;
