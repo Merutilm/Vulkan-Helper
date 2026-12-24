@@ -18,9 +18,14 @@ namespace merutilm::vkh {
         /**
          * The VkDeviceMemory block the buffer lives in. Since VMA sub-allocates, it is SHARED with other
          * resources: never map or free it directly, use mapMemory / destroyContext.
+         * Exception: an exportable buffer (exportHandleTypes != 0) owns a dedicated block, which is the memory to
+         * export (vkGetMemoryFdKHR / vkGetMemoryWin32HandleKHR).
          */
         VkDeviceMemory bufferMemory = VK_NULL_HANDLE;
+        /** VK_NULL_HANDLE for exportable buffers: they are allocated outside VMA (dedicated, export info chained). */
         VmaAllocation allocation = VK_NULL_HANDLE;
+        /** The external memory handle types the memory can be exported as (0: not exportable, VMA allocated). */
+        VkExternalMemoryHandleTypeFlags exportHandleTypes = 0;
         VkDeviceSize bufferSize = 0;
         VkDeviceSize allocationSize = 0;
         std::byte *mappedMemory = nullptr;

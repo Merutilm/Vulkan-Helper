@@ -303,7 +303,9 @@ namespace merutilm::vkh {
                 BufferContext::createContext(core, {.size = context.bufferSize,
                                                     .usage = context.usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
                                                     .properties = properties,
-                                                    .localization = context.localization});
+                                                    .localization = context.localization,
+                                                    // stays exportable; the new memory must be exported again
+                                                    .exportHandleTypes = context.exportHandleTypes});
         // NEW COMMAND BUFFER
         {
             const auto cex = ScopedNewCommandBufferExecutor(core, commandPool);

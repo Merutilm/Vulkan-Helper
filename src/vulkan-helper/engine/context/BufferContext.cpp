@@ -19,10 +19,18 @@ namespace merutilm::vkh {
                                                .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
                                                .queueFamilyIndexCount = 0,
                                                .pQueueFamilyIndices = nullptr};
-        const MemoryAllocator &allocator = core.getMemoryAllocator();
-        allocator.createBuffer(createInfo, bufferInitInfo.properties, &result.buffer, &result.allocation,
-                               &result.allocationSize);
-        result.bufferMemory = allocator.getDeviceMemory(result.allocation);
+        if (bufferInitInfo.exportHandleTypes != 0) {
+            // exportable memory must be a dedicated allocation with the export info chained: allocated directly
+            // (BufferImageUtils::initBuffer), not by VMA. allocation stays VK_NULL_HANDLE and marks this path.
+            BufferImageUtils::initBuffer(core, bufferInitInfo, &result.buffer, &result.bufferMemory,
+                                         &result.allocationSize);
+        } else {
+            const MemoryAllocator &allocator = core.getMemoryAllocator();
+            allocator.createBuffer(createInfo, bufferInitInfo.properties, &result.buffer, &result.allocation,
+                                   &result.allocationSize);
+            result.bufferMemory = allocator.getDeviceMemory(result.allocation);
+        }
+        result.exportHandleTypes = bufferInitInfo.exportHandleTypes;
         result.bufferSize = bufferInitInfo.size;
         result.usage = bufferInitInfo.usage;
         result.localization = bufferInitInfo.localization;
@@ -47,6 +55,11 @@ namespace merutilm::vkh {
     }
 
     void BufferContext::mapMemory(Core & core, BufferContext &context) {
+        if (context.allocation == VK_NULL_HANDLE) {
+            vkMapMemory(core.getLogicalDevice().getLogicalDeviceHandle(), context.bufferMemory, 0, VK_WHOLE_SIZE, 0,
+                        reinterpret_cast<void **>(&context.mappedMemory));
+            return;
+        }
         context.mappedMemory = core.getMemoryAllocator().map(context.allocation);
     }
 
@@ -57,6 +70,10 @@ namespace merutilm::vkh {
     }
 
     void BufferContext::unmapMemory(Core & core, const BufferContext &context) {
+        if (context.allocation == VK_NULL_HANDLE) {
+            vkUnmapMemory(core.getLogicalDevice().getLogicalDeviceHandle(), context.bufferMemory);
+            return;
+        }
         core.getMemoryAllocator().unmap(context.allocation);
     }
 
@@ -74,11 +91,32 @@ namespace merutilm::vkh {
         vkFlushMappedMemoryRanges(device, 1, &mappedMemoryRange);
     }
 
+    namespace {
+        /** Whole dedicated block (the exportable path owns it alone). */
+        VkMappedMemoryRange wholeRange(const BufferContext &bufCtx) {
+            return {.sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
+                    .pNext = nullptr,
+                    .memory = bufCtx.bufferMemory,
+                    .offset = 0,
+                    .size = VK_WHOLE_SIZE};
+        }
+    } // namespace
+
     void BufferContext::flush(Core &core, const BufferContext &bufCtx) {
+        if (bufCtx.allocation == VK_NULL_HANDLE) {
+            const VkMappedMemoryRange range = wholeRange(bufCtx);
+            vkFlushMappedMemoryRanges(core.getLogicalDevice().getLogicalDeviceHandle(), 1, &range);
+            return;
+        }
         core.getMemoryAllocator().flush(bufCtx.allocation, 0, VK_WHOLE_SIZE);
     }
 
     void BufferContext::invalidate(Core &core, const BufferContext &bufCtx) {
+        if (bufCtx.allocation == VK_NULL_HANDLE) {
+            const VkMappedMemoryRange range = wholeRange(bufCtx);
+            vkInvalidateMappedMemoryRanges(core.getLogicalDevice().getLogicalDeviceHandle(), 1, &range);
+            return;
+        }
         core.getMemoryAllocator().invalidate(bufCtx.allocation, 0, VK_WHOLE_SIZE);
     }
 
@@ -108,6 +146,13 @@ namespace merutilm::vkh {
 
     void BufferContext::destroyContext(Core & core, const BufferContext &bufCtx) {
         if (bufCtx.buffer == VK_NULL_HANDLE) {
+            return;
+        }
+        if (bufCtx.allocation == VK_NULL_HANDLE) {
+            // exportable (dedicated) path: freeing the memory also unmaps it
+            const VkDevice device = core.getLogicalDevice().getLogicalDeviceHandle();
+            vkDestroyBuffer(device, bufCtx.buffer, nullptr);
+            vkFreeMemory(device, bufCtx.bufferMemory, nullptr);
             return;
         }
         // an allocation mapped through mapMemory is unmapped by VMA on destruction
