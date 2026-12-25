@@ -17,8 +17,7 @@ target_include_directories(vkh_dependency PUBLIC
         # extern stb sources
         ${CMAKE_SOURCE_DIR}/extern/stb
         # Vulkan Memory Allocator (single header, extern/VulkanMemoryAllocator)
-        ${CMAKE_SOURCE_DIR}/extern/VulkanMemoryAllocator/include
-
+        ${CMAKE_SOURCE_DIR}/extern/vma/include
         # vulkan sdk directory
         ${Vulkan_INCLUDE_DIRS}
 )
