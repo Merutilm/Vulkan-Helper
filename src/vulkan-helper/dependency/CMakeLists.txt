@@ -5,6 +5,7 @@ find_package(glfw3 REQUIRED)
 
 add_library(vkh_dependency OBJECT
         ${CMAKE_SOURCE_DIR}/extern/stb/deprecated/stb_image.c
+        # vma implementation
         ${CMAKE_CURRENT_SOURCE_DIR}/VmaImplementation.cpp
 )
 

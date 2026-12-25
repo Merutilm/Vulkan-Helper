@@ -16,6 +16,7 @@ add_library(vulkan-helper STATIC
         $<TARGET_OBJECTS:core>
         $<TARGET_OBJECTS:util>
         $<TARGET_OBJECTS:engine>
+        $<TARGET_OBJECTS:engine_accel>
         $<TARGET_OBJECTS:engine_buffer>
         $<TARGET_OBJECTS:engine_cmd>
         $<TARGET_OBJECTS:engine_configurator>
@@ -29,7 +30,6 @@ add_library(vulkan-helper STATIC
         $<TARGET_OBJECTS:engine_pipeline>
         $<TARGET_OBJECTS:engine_repo>
         $<TARGET_OBJECTS:engine_sync>
-        $<TARGET_OBJECTS:engine_accel>
         $<TARGET_OBJECTS:engine_window>
 )
 
