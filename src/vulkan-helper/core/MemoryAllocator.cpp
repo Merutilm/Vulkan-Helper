@@ -1,5 +1,6 @@
 //
 // Created by Claude Opus 5.5 on 2026-12-22.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #include <vulkan-helper/core/MemoryAllocator.hpp>
@@ -64,19 +65,27 @@ namespace merutilm::vkh {
 
         constexpr VkMemoryPropertyFlags FALLBACK_PROPERTIES =
                 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+
+        /** Calls create with the requested properties, and once more in host memory when the device is out of memory. */
+        template<typename F>
+            requires std::is_invocable_r_v<VkResult, F, const VmaAllocationCreateInfo &>
+        VkResult allocateWithFallback(const VkMemoryPropertyFlags properties, F &&create) {
+            const VkResult result = create(toAllocationInfo(properties));
+            if (result != VK_ERROR_OUT_OF_DEVICE_MEMORY) {
+                return result;
+            }
+            logger::log_err_silent("GPU Memory is fully used. using fallback allocation");
+            return create(toAllocationInfo(FALLBACK_PROPERTIES));
+        }
     } // namespace
 
     void MemoryAllocator::createBuffer(const VkBufferCreateInfo &createInfo, const VkMemoryPropertyFlags properties,
                                        VkBuffer *buffer, VmaAllocation *allocation,
                                        VkDeviceSize *allocationSize) const {
-        VmaAllocationCreateInfo allocInfo = toAllocationInfo(properties);
         VmaAllocationInfo resultInfo = {};
-        VkResult result = vmaCreateBuffer(allocator, &createInfo, &allocInfo, buffer, allocation, &resultInfo);
-        if (result == VK_ERROR_OUT_OF_DEVICE_MEMORY) {
-            logger::log_err_silent("GPU Memory is fully used. using fallback allocation");
-            allocInfo = toAllocationInfo(FALLBACK_PROPERTIES);
-            result = vmaCreateBuffer(allocator, &createInfo, &allocInfo, buffer, allocation, &resultInfo);
-        }
+        const VkResult result = allocateWithFallback(properties, [&](const VmaAllocationCreateInfo &allocInfo) {
+            return vmaCreateBuffer(allocator, &createInfo, &allocInfo, buffer, allocation, &resultInfo);
+        });
         if (result != VK_SUCCESS) {
             throw exception_init(std::format("Failed to allocate buffer! ({})", static_cast<int>(result)));
         }
@@ -85,14 +94,10 @@ namespace merutilm::vkh {
 
     void MemoryAllocator::createImage(const VkImageCreateInfo &createInfo, const VkMemoryPropertyFlags properties,
                                       VkImage *image, VmaAllocation *allocation, VkDeviceSize *allocationSize) const {
-        VmaAllocationCreateInfo allocInfo = toAllocationInfo(properties);
         VmaAllocationInfo resultInfo = {};
-        VkResult result = vmaCreateImage(allocator, &createInfo, &allocInfo, image, allocation, &resultInfo);
-        if (result == VK_ERROR_OUT_OF_DEVICE_MEMORY) {
-            logger::log_err_silent("GPU Memory is fully used. using fallback allocation");
-            allocInfo = toAllocationInfo(FALLBACK_PROPERTIES);
-            result = vmaCreateImage(allocator, &createInfo, &allocInfo, image, allocation, &resultInfo);
-        }
+        const VkResult result = allocateWithFallback(properties, [&](const VmaAllocationCreateInfo &allocInfo) {
+            return vmaCreateImage(allocator, &createInfo, &allocInfo, image, allocation, &resultInfo);
+        });
         if (result != VK_SUCCESS) {
             throw exception_init(std::format("Failed to allocate image! ({})", static_cast<int>(result)));
         }

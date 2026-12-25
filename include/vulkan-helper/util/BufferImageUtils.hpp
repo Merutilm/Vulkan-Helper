@@ -14,32 +14,16 @@ namespace merutilm::vkh {
         BufferImageUtils() = delete;
 
 
-        static void initImage(Core & core,
-                              const ImageInitInfo &iii, VkImage *image,
-                              VkDeviceMemory *imageMemory,
-                              VkImageView *imageView, VkImageView *mipmappedImageView, VkDeviceSize *capacity);
+        /** Create info of an image, the mip levels are derived from useMipmap. */
+        [[nodiscard]] static VkImageCreateInfo genImageCreateInfo(const ImageInitInfo &iii);
 
-
-        static void initImage(VkDevice device, const VkPhysicalDeviceMemoryProperties &memProperties,
-                              const ImageInitInfo &iii, VkImage *image,
-                              VkDeviceMemory *imageMemory,
-                              VkImageView *imageView, VkImageView *mipmappedImageView, VkDeviceSize *capacity);
-
-
-        static void createImage(VkDevice device, const ImageInitInfo &iii, uint32_t mipLevels, VkImage *image);
-
-
-        static void allocateImageMemory(VkDevice device, const VkPhysicalDeviceMemoryProperties &memProperties,
-                                        VkMemoryPropertyFlags properties, VkImage image, VkDeviceMemory *imageMemory,
-                                        VkDeviceSize *capacity);
         static void allocateMemory(VkDevice device, const VkPhysicalDeviceMemoryProperties &memProperties,
                             const VkMemoryRequirements &memRequirements, VkMemoryPropertyFlags properties,
                             VkDeviceMemory *memory, const void *pNext = nullptr);
 
-        static void createImageView(VkDevice device, VkImage image, VkImageViewType imageViewType, VkFormat imageFormat, VkImageView *writeImageView, uint32_t layerCount = 1);
-
-        static void createMipmappedImageView(VkDevice device, VkImage image, VkImageViewType imageViewType,
-                                             VkFormat imageFormat, uint32_t mipLevels, VkImageView *mipmappedImageView, uint32_t layerCount = 1);
+        /** View of the first mipLevels levels and layerCount layers. */
+        static void createImageView(VkDevice device, VkImage image, VkImageViewType imageViewType, VkFormat imageFormat,
+                                    VkImageView *writeImageView, uint32_t layerCount = 1, uint32_t mipLevels = 1);
 
         static VkImageAspectFlags getAspectMask(VkFormat format);
 
@@ -49,6 +33,9 @@ namespace merutilm::vkh {
         static void initBuffer(VkDevice device, const VkPhysicalDeviceMemoryProperties &memProperties,
                                const BufferInitInfo &bii, VkBuffer *buffer, VkDeviceMemory *bufferMemory,
                                VkDeviceSize *allocationSize);
+
+        [[nodiscard]] static VkBufferCreateInfo genBufferCreateInfo(VkDeviceSize size, VkBufferUsageFlags usage,
+                                                                    const void *pNext = nullptr);
 
         static void createBuffer(VkDevice device, VkDeviceSize size, VkBufferUsageFlags usage,
                                  VkBuffer *buffer, VkExternalMemoryHandleTypeFlags exportHandleTypes = 0);
@@ -62,8 +49,6 @@ namespace merutilm::vkh {
 
         static uint32_t findMemoryTypeIndex(const VkPhysicalDeviceMemoryProperties &memProperties,
                                             uint32_t memoryTypeBits, VkMemoryPropertyFlags properties);
-
-        static VkImageAspectFlags getImageAspect(const VkFormat format);
 
         static uint32_t genMipLevels(const ImageInitInfo &iii);
 

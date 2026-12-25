@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-08-09.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #pragma once
@@ -12,6 +13,21 @@
 
 namespace merutilm::vkh {
     struct GraphicsPipelineConfigurator : PipelineConfigurator {
+
+        /** Fixed-function state of the common generatePipelineInfo. */
+        struct RasterOptions {
+            VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+            VkCullModeFlags cullMode = VK_CULL_MODE_NONE;
+            VkFrontFace frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+            VkPolygonMode polygonMode = VK_POLYGON_MODE_FILL;
+            bool depthClamp = false;
+            bool depthTest = true;
+            bool depthWrite = true;
+            VkCompareOp depthCompareOp = VK_COMPARE_OP_LESS;
+            bool blend = false;    // alpha blending (src alpha, one minus src alpha)
+            bool additive = false; // with blend: src * 1 + dst * 1 (alpha kept), for glows and particles
+            uint32_t colorAttachmentCount = 1;
+        };
 
         ShaderModule &vertexShader;
         ShaderModule &fragmentShader;
@@ -32,6 +48,9 @@ namespace merutilm::vkh {
 
         GraphicsPipelineConfigurator &operator=(GraphicsPipelineConfigurator &&) = delete;
 
+        /** Creates the pipeline with the vertex and fragment shaders. */
+        void configure(RenderPass *rp, uint32_t subpass) override;
+
     protected:
 
         virtual void configureVertexBuffer(HostDataObjectManager &som) = 0;
@@ -45,6 +64,14 @@ namespace merutilm::vkh {
         [[nodiscard]] virtual std::vector<VkGraphicsPipelineCreateInfo> generatePipelineInfo(const PipelineManager &pipelineManager, RenderPass *rp, uint32_t subpass,
                              GraphicsPipelineConfiguration &pipelineConfiguration) = 0;
 
+        /**
+         * Common body for the overrides: fills pipelineConfiguration from the options and the vertex input, and returns
+         * one create info per specialization. They point into pipelineConfiguration, which must outlive them.
+         */
+        [[nodiscard]] static std::vector<VkGraphicsPipelineCreateInfo>
+        generatePipelineInfo(const PipelineManager &pipelineManager, const RenderPass *rp, uint32_t subpass,
+                             GraphicsPipelineConfiguration &pipelineConfiguration, const RasterOptions &options,
+                             const VkPipelineVertexInputStateCreateInfo &vertexInput);
 
         void cmdDraw(VkCommandBuffer cbh, uint32_t frameIndex, uint32_t indexVarTarget, uint32_t instanceCount = 1,
                      uint32_t firstInstance = 0);

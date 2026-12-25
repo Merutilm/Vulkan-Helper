@@ -1,5 +1,6 @@
 //
 // Created by Claude Opus 5.5 on 2026-12-22.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #pragma once
@@ -16,19 +17,6 @@ namespace merutilm::vkh {
      */
     struct BufferlessGraphicsPipelineConfigurator : GraphicsPipelineConfigurator {
 
-        struct RasterOptions {
-            VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-            VkCullModeFlags cullMode = VK_CULL_MODE_NONE;
-            VkFrontFace frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-            VkPolygonMode polygonMode = VK_POLYGON_MODE_FILL;
-            bool depthTest = true;
-            bool depthWrite = true;
-            VkCompareOp depthCompareOp = VK_COMPARE_OP_LESS;
-            bool blend = false;    // alpha blending (src alpha, one minus src alpha)
-            bool additive = false; // with blend: src * 1 + dst * 1 (alpha kept), for glows and particles
-            uint32_t colorAttachmentCount = 1;
-        };
-
         explicit BufferlessGraphicsPipelineConfigurator(Engine &engine, WindowContext &wc, const std::string &vertName,
                                                         const std::string &fragName) :
             GraphicsPipelineConfigurator(engine, wc, vertName, fragName) {}
@@ -42,8 +30,6 @@ namespace merutilm::vkh {
         BufferlessGraphicsPipelineConfigurator &operator=(const BufferlessGraphicsPipelineConfigurator &) = delete;
 
         BufferlessGraphicsPipelineConfigurator &operator=(BufferlessGraphicsPipelineConfigurator &&) = delete;
-
-        void configure(RenderPass *rp, uint32_t subpass) override;
 
     protected:
         /**
@@ -70,8 +56,5 @@ namespace merutilm::vkh {
         [[nodiscard]] IndexBuffer &getIndexBuffer() final {
             throw exception_invalid_state("bufferless pipeline has no index buffer");
         }
-
-    private:
-        std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachmentStates = {};
     };
 } // namespace merutilm::vkh

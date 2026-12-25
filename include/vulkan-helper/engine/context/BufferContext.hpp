@@ -52,9 +52,6 @@ namespace merutilm::vkh {
         template<typename T>
         static void fill(const BufferContext &bufCtx, const std::vector<T> &vec);
 
-        [[deprecated("use flush(Core &, const BufferContext &)")]]
-        static void flush(VkDevice device, const BufferContext &bufCtx);
-
         static void flush(Core &core, const BufferContext &bufCtx);
 
         static void invalidate(Core &core, const BufferContext &bufCtx);

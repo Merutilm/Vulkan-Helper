@@ -5,38 +5,15 @@
 
 #include <vulkan-helper/util/BufferImageUtils.hpp>
 namespace merutilm::vkh {
-    void BufferImageUtils::initImage(Core &core, const ImageInitInfo &iii, VkImage *image, VkDeviceMemory *imageMemory,
-                                     VkImageView *imageView, VkImageView *mipmappedImageView, VkDeviceSize *capacity) {
-        initImage(core.getLogicalDevice().getLogicalDeviceHandle(),
-                  core.getPhysicalDeviceLoader().getPhysicalDeviceMemoryProperties(), iii, image, imageMemory,
-                  imageView, mipmappedImageView, capacity);
-    }
-
-    void BufferImageUtils::initImage(const VkDevice device, const VkPhysicalDeviceMemoryProperties &memProperties,
-                                     const ImageInitInfo &iii, VkImage *image, VkDeviceMemory *imageMemory,
-                                     VkImageView *imageView, VkImageView *mipmappedImageView, VkDeviceSize *capacity) {
-        const uint32_t mipLevels = genMipLevels(iii);
-        createImage(device, iii, mipLevels, image);
-        allocateImageMemory(device, memProperties, iii.properties, *image, imageMemory, capacity);
-        vkBindImageMemory(device, *image, *imageMemory, 0);
-        createImageView(device, *image, iii.imageViewType, iii.imageFormat, imageView);
-        if (mipLevels == 1) {
-            *mipmappedImageView = *imageView;
-        } else {
-            createMipmappedImageView(device, *image, iii.imageViewType, iii.imageFormat, mipLevels, mipmappedImageView);
-        }
-    }
-
-    void BufferImageUtils::createImage(const VkDevice device, const ImageInitInfo &iii, const uint32_t mipLevels,
-                                       VkImage *image) {
-        const VkImageCreateInfo imageInfo = {
+    VkImageCreateInfo BufferImageUtils::genImageCreateInfo(const ImageInitInfo &iii) {
+        return {
                 .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
                 .pNext = nullptr,
                 .flags = 0,
                 .imageType = iii.imageType,
                 .format = iii.imageFormat,
                 .extent = iii.extent,
-                .mipLevels = mipLevels,
+                .mipLevels = genMipLevels(iii),
                 .arrayLayers = iii.arrayLayers,
                 .samples = iii.samples,
                 .tiling = iii.imageTiling,
@@ -46,19 +23,6 @@ namespace merutilm::vkh {
                 .pQueueFamilyIndices = nullptr,
                 .initialLayout = iii.initialLayout,
         };
-        if (vkCreateImage(device, &imageInfo, nullptr, image) != VK_SUCCESS) {
-            throw exception_init("Failed to create image!");
-        }
-    }
-
-    void BufferImageUtils::allocateImageMemory(const VkDevice device,
-                                               const VkPhysicalDeviceMemoryProperties &memProperties,
-                                               const VkMemoryPropertyFlags properties, const VkImage image,
-                                               VkDeviceMemory *imageMemory, VkDeviceSize *capacity) {
-        VkMemoryRequirements memRequirements;
-        vkGetImageMemoryRequirements(device, image, &memRequirements);
-        *capacity = memRequirements.size;
-        allocateMemory(device, memProperties, memRequirements, properties, imageMemory);
     }
 
     void BufferImageUtils::allocateMemory(const VkDevice device, const VkPhysicalDeviceMemoryProperties &memProperties,
@@ -89,34 +53,8 @@ namespace merutilm::vkh {
 
     void BufferImageUtils::createImageView(const VkDevice device, const VkImage image,
                                            const VkImageViewType imageViewType, const VkFormat imageFormat,
-                                           VkImageView *writeImageView, const uint32_t layerCount) {
-        const VkImageViewCreateInfo viewInfo = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-                                                .pNext = nullptr,
-                                                .flags = 0,
-                                                .image = image,
-                                                .viewType = imageViewType,
-                                                .format = imageFormat,
-                                                .components =
-                                                        {
-                                                                .r = VK_COMPONENT_SWIZZLE_IDENTITY,
-                                                                .g = VK_COMPONENT_SWIZZLE_IDENTITY,
-                                                                .b = VK_COMPONENT_SWIZZLE_IDENTITY,
-                                                                .a = VK_COMPONENT_SWIZZLE_IDENTITY,
-                                                        },
-                                                .subresourceRange = {.aspectMask = getAspectMask(imageFormat),
-                                                                     .baseMipLevel = 0,
-                                                                     .levelCount = 1,
-                                                                     .baseArrayLayer = 0,
-                                                                     .layerCount = layerCount}};
-        if (vkCreateImageView(device, &viewInfo, nullptr, writeImageView) != VK_SUCCESS) {
-            throw exception_init("Failed to create image view!");
-        }
-    }
-
-    void BufferImageUtils::createMipmappedImageView(const VkDevice device, const VkImage image,
-                                                    const VkImageViewType imageViewType, const VkFormat imageFormat,
-                                                    const uint32_t mipLevels, VkImageView *mipmappedImageView,
-                                                    const uint32_t layerCount) {
+                                           VkImageView *writeImageView, const uint32_t layerCount,
+                                           const uint32_t mipLevels) {
         const VkImageViewCreateInfo viewInfo = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
                                                 .pNext = nullptr,
                                                 .flags = 0,
@@ -135,20 +73,28 @@ namespace merutilm::vkh {
                                                                      .levelCount = mipLevels,
                                                                      .baseArrayLayer = 0,
                                                                      .layerCount = layerCount}};
-        if (vkCreateImageView(device, &viewInfo, nullptr, mipmappedImageView) != VK_SUCCESS) {
+        if (vkCreateImageView(device, &viewInfo, nullptr, writeImageView) != VK_SUCCESS) {
             throw exception_init("Failed to create image view!");
         }
     }
 
     VkImageAspectFlags BufferImageUtils::getAspectMask(const VkFormat format) {
-        if (format == VK_FORMAT_D32_SFLOAT || format == VK_FORMAT_D16_UNORM) {
-            return VK_IMAGE_ASPECT_DEPTH_BIT;
-        }
-        if (format == VK_FORMAT_D32_SFLOAT_S8_UINT || format == VK_FORMAT_D24_UNORM_S8_UINT) {
-            return VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
-        }
+        switch (format) {
+            case VK_FORMAT_D16_UNORM:
+            case VK_FORMAT_D32_SFLOAT:
+                return VK_IMAGE_ASPECT_DEPTH_BIT;
 
-        return VK_IMAGE_ASPECT_COLOR_BIT;
+            case VK_FORMAT_S8_UINT:
+                return VK_IMAGE_ASPECT_STENCIL_BIT;
+
+            case VK_FORMAT_D16_UNORM_S8_UINT:
+            case VK_FORMAT_D24_UNORM_S8_UINT:
+            case VK_FORMAT_D32_SFLOAT_S8_UINT:
+                return VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+
+            default:
+                return VK_IMAGE_ASPECT_COLOR_BIT;
+        }
     }
 
     void BufferImageUtils::initBuffer(Core &core, const BufferInitInfo &bii, VkBuffer *buffer,
@@ -167,20 +113,26 @@ namespace merutilm::vkh {
         vkBindBufferMemory(device, *buffer, *bufferMemory, 0);
     }
 
+    VkBufferCreateInfo BufferImageUtils::genBufferCreateInfo(const VkDeviceSize size, const VkBufferUsageFlags usage,
+                                                             const void *pNext) {
+        return {.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+                .pNext = pNext,
+                .flags = 0,
+                .size = size,
+                .usage = usage,
+                .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+                .queueFamilyIndexCount = 0,
+                .pQueueFamilyIndices = nullptr};
+    }
+
     void BufferImageUtils::createBuffer(const VkDevice device, const VkDeviceSize size, const VkBufferUsageFlags usage,
                                         VkBuffer *buffer, const VkExternalMemoryHandleTypeFlags exportHandleTypes) {
         const VkExternalMemoryBufferCreateInfo externalInfo = {
                 .sType = VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_BUFFER_CREATE_INFO,
                 .pNext = nullptr,
                 .handleTypes = exportHandleTypes};
-        const VkBufferCreateInfo bufferInfo = {.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-                                               .pNext = exportHandleTypes == 0 ? nullptr : &externalInfo,
-                                               .flags = 0,
-                                               .size = size,
-                                               .usage = usage,
-                                               .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
-                                               .queueFamilyIndexCount = 0,
-                                               .pQueueFamilyIndices = nullptr};
+        const VkBufferCreateInfo bufferInfo =
+                genBufferCreateInfo(size, usage, exportHandleTypes == 0 ? nullptr : &externalInfo);
         if (vkCreateBuffer(device, &bufferInfo, nullptr, buffer) != VK_SUCCESS) {
             throw exception_init("Failed to create buffer!");
         }
@@ -223,25 +175,6 @@ namespace merutilm::vkh {
         }
 
         throw exception_init("failed to find suitable memory type!");
-    }
-
-    VkImageAspectFlags BufferImageUtils::getImageAspect(const VkFormat format) {
-        switch (format) {
-            case VK_FORMAT_D16_UNORM:
-            case VK_FORMAT_D32_SFLOAT:
-                return VK_IMAGE_ASPECT_DEPTH_BIT;
-
-            case VK_FORMAT_S8_UINT:
-                return VK_IMAGE_ASPECT_STENCIL_BIT;
-
-            case VK_FORMAT_D16_UNORM_S8_UINT:
-            case VK_FORMAT_D24_UNORM_S8_UINT:
-            case VK_FORMAT_D32_SFLOAT_S8_UINT:
-                return VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
-
-            default:
-                return VK_IMAGE_ASPECT_COLOR_BIT;
-        }
     }
 
     uint32_t BufferImageUtils::genMipLevels(const ImageInitInfo &iii) {

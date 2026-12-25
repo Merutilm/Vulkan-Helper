@@ -11,14 +11,6 @@
 namespace merutilm::vkh {
     BufferContext BufferContext::createContext(Core & core, const BufferInitInfo &bufferInitInfo) {
         BufferContext result = {};
-        const VkBufferCreateInfo createInfo = {.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-                                               .pNext = nullptr,
-                                               .flags = 0,
-                                               .size = bufferInitInfo.size,
-                                               .usage = bufferInitInfo.usage,
-                                               .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
-                                               .queueFamilyIndexCount = 0,
-                                               .pQueueFamilyIndices = nullptr};
         if (bufferInitInfo.exportHandleTypes != 0) {
             // exportable memory must be a dedicated allocation with the export info chained: allocated directly
             // (BufferImageUtils::initBuffer), not by VMA. allocation stays VK_NULL_HANDLE and marks this path.
@@ -26,7 +18,8 @@ namespace merutilm::vkh {
                                          &result.allocationSize);
         } else {
             const MemoryAllocator &allocator = core.getMemoryAllocator();
-            allocator.createBuffer(createInfo, bufferInitInfo.properties, &result.buffer, &result.allocation,
+            allocator.createBuffer(BufferImageUtils::genBufferCreateInfo(bufferInitInfo.size, bufferInitInfo.usage),
+                                   bufferInitInfo.properties, &result.buffer, &result.allocation,
                                    &result.allocationSize);
             result.bufferMemory = allocator.getDeviceMemory(result.allocation);
         }
@@ -77,19 +70,6 @@ namespace merutilm::vkh {
         core.getMemoryAllocator().unmap(context.allocation);
     }
 
-
-    void BufferContext::flush(const VkDevice device, const BufferContext &bufCtx) {
-        const VkMappedMemoryRange mappedMemoryRange = {
-            .sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
-            .pNext = nullptr,
-            .memory = bufCtx.bufferMemory,
-            // the block is shared (sub-allocated), so flush it whole: correct, only slower than flush(Core &, ...)
-            .offset = 0,
-            .size = VK_WHOLE_SIZE
-
-        };
-        vkFlushMappedMemoryRanges(device, 1, &mappedMemoryRange);
-    }
 
     namespace {
         /** Whole dedicated block (the exportable path owns it alone). */

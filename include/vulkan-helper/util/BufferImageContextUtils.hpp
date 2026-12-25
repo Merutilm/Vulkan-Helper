@@ -23,13 +23,13 @@ namespace merutilm::vkh {
                                                     const std::byte *data);
 
         /**
-        * Creates a 2D array image (VK_IMAGE_VIEW_TYPE_2D_ARRAY) from tightly packed layers of RGBA8-style texels
-        * (texelBytes per texel, layer after layer), with a full mip chain generated for every layer.
-        * Result layout is <b>VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL.</b>
+        * Creates a 2D array image (VK_IMAGE_VIEW_TYPE_2D_ARRAY, even for one layer) from tightly packed layers, layer
+        * after layer. result layout is <b>VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL.</b>
         */
-        static ImageContext imageArrayFromBytes(Core &core, CommandPool &commandPool, VkFormat format, uint32_t width,
-                                                uint32_t height, uint32_t layers, uint32_t texelBytes,
-                                                const std::byte *data);
+        static ImageContext imageFromByteColorArray(Core &core, CommandPool &commandPool, VkFormat format,
+                                                    uint32_t width, uint32_t height, uint32_t layers,
+                                                    uint32_t texChannels, uint32_t channelBits, bool useMipmap,
+                                                    const std::byte *data);
 
         /**
         * Creates image from file path. result layout is <b>VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL.</b>
@@ -78,6 +78,18 @@ namespace merutilm::vkh {
         static void cmdClearBuffer(VkCommandBuffer commandBuffer, const BufferContext &buffer);
 
         /**
+         * Fills [offset, offset + size) of the buffer with the given value. Unlike the overload for the whole buffer,
+         * it records <b>no barrier</b> : the caller must synchronize the write (TRANSFER / TRANSFER_WRITE) by itself.
+         * @param commandBuffer The command buffer to record, outside a render pass
+         * @param buffer The buffer to fill. its usage must contain <b>VK_BUFFER_USAGE_TRANSFER_DST_BIT</b>
+         * @param offset The start position, a multiple of 4
+         * @param size The size to fill, a multiple of 4 or <b>VK_WHOLE_SIZE</b>
+         * @param data The 32-bit value to fill
+         */
+        static void cmdClearBuffer(VkCommandBuffer commandBuffer, const BufferContext &buffer, VkDeviceSize offset,
+                                   VkDeviceSize size, uint32_t data);
+
+        /**
          * Fills the first mip level of the image with the given color.
          * @param commandBuffer The command buffer to record
          * @param context The image to clear. its layout must be <b>VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL</b>
@@ -87,13 +99,6 @@ namespace merutilm::vkh {
                                   const VkClearColorValue &color);
 
         /**
-         * vkCmdFillBuffer. offset and size must be multiples of 4 (size may be VK_WHOLE_SIZE).
-         * The buffer needs VK_BUFFER_USAGE_TRANSFER_DST_BIT. Must be recorded outside a render pass.
-         */
-        static void cmdFillBuffer(VkCommandBuffer cbh, const BufferContext &buffer, VkDeviceSize offset,
-                                  VkDeviceSize size, uint32_t data);
-
-        /**
          * Copies [offset, offset + size) of a device buffer into host memory, blocking until the copy completes.
          * A full memory barrier is recorded before the copy, so previous GPU writes on the same queue are visible.
          * The source buffer needs VK_BUFFER_USAGE_TRANSFER_SRC_BIT. Intended for verification / debugging paths.
@@ -101,10 +106,11 @@ namespace merutilm::vkh {
         static std::vector<std::byte> readbackBuffer(Core &core, CommandPool &commandPool, const BufferContext &src,
                                                      VkDeviceSize offset = 0, VkDeviceSize size = VK_WHOLE_SIZE);
 
+        /** Reads the bytes back as elements of T. */
         template<typename T>
             requires std::is_trivially_copyable_v<T>
-        static std::vector<T> readbackBufferAs(Core &core, CommandPool &commandPool, const BufferContext &src,
-                                               const VkDeviceSize offset = 0, const VkDeviceSize size = VK_WHOLE_SIZE) {
+        static std::vector<T> readbackBuffer(Core &core, CommandPool &commandPool, const BufferContext &src,
+                                             const VkDeviceSize offset = 0, const VkDeviceSize size = VK_WHOLE_SIZE) {
             const std::vector<std::byte> raw = readbackBuffer(core, commandPool, src, offset, size);
             std::vector<T> result(raw.size() / sizeof(T));
             memcpy(result.data(), raw.data(), result.size() * sizeof(T));
@@ -125,7 +131,7 @@ namespace merutilm::vkh {
          * Generates the Mipmap. Input layout of image Context must be <b>VK_IMAGE_LAYOUT_TRANSFER_SRC_BIT</b>.
          */
         static void cmdGenerateMipmaps(const CommandBuffer &commandBuffer, const ImageContext &context,
-                                       VkImageLayout dstLayout);
+                                       VkImageLayout dstLayout, uint32_t layerCount = 1);
 
         /**
         * Copy source image to destination image. srcContext layout must be <b>VK_IMAGE_LAYOUT_TRANSFER_SRC_BIT,</b> and dstContext layout must be <b>VK_IMAGE_LAYOUT_TRANSFER_DST_BIT.</b>
@@ -137,9 +143,14 @@ namespace merutilm::vkh {
         * Blit image to destination image. srcMipLevel layout must be <b>VK_IMAGE_LAYOUT_TRANSFER_SRC_BIT,</b> and dstMipLevel layout must be <b>VK_IMAGE_LAYOUT_TRANSFER_DST_BIT.</b>
         */
         static void cmdBlitImage(VkCommandBuffer commandBuffer, const ImageContext &imageContext, uint32_t srcMipLevel,
-                                 uint32_t dstMipLevel);
+                                 uint32_t dstMipLevel, uint32_t layerCount = 1);
 
     private:
+        /** Common upload of the imageFromByteColorArray overloads. */
+        static ImageContext uploadImage(Core &core, CommandPool &commandPool, VkFormat format, VkImageViewType viewType,
+                                        uint32_t width, uint32_t height, uint32_t layers, uint32_t texChannels,
+                                        uint32_t channelBits, bool useMipmap, const std::byte *data);
+
         static void replaceBuffer(CommandPool &commandPool, BufferContext &context,
                                   VkMemoryPropertyFlags properties, VkAccessFlags srcAccessMask,
                                   VkPipelineStageFlags srcStageMask, const Fence *fence);

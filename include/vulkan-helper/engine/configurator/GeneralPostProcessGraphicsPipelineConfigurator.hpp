@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-08-05.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #pragma once
@@ -30,10 +31,6 @@ namespace merutilm::vkh {
 
         void cmdRender(VkCommandBuffer cbh, uint32_t frameIndex,
                        DescIndexPicker &&descIndices) override;
-
-        void configure(RenderPass *rp, uint32_t subpass) override;
-
-
 
     protected:
         /**

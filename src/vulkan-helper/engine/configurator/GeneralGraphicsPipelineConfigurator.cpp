@@ -1,36 +1,16 @@
 //
 // Created by Merutilm on 2025-07-18.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #include <vulkan-helper/engine/configurator/GeneralGraphicsPipelineConfigurator.hpp>
 #include <vulkan-helper/engine/pipeline/GraphicsPipeline.hpp>
-#include <vulkan-helper/engine/repo/GlobalPipelineLayoutRepo.hpp>
-#include <vulkan-helper/engine/repo/Repositories.hpp>
 
 namespace merutilm::vkh {
 
 
     void GeneralGraphicsPipelineConfigurator::configure(RenderPass *rp, uint32_t subpass) {
-        PipelineLayoutManager pipelineLayoutManager{};
-
-        std::vector<Descriptor *> descriptors = {};
-        configureDescriptors(descriptors);
-
-        for (const auto descriptor: descriptors) {
-            pipelineLayoutManager.appendDescriptorSetLayout(&descriptor->getLayout());
-        }
-
-        configurePushConstant(pipelineLayoutManager);
-        PipelineLayout &pipelineLayout = engine.getGlobalRepositories().getRepository<GlobalPipelineLayoutRepo>()->pick(
-                std::move(pipelineLayoutManager));
-
-
-        PipelineManager pipelineManager(pipelineLayout, createSpecializationInfo());
-
-
-        pipelineManager.attachDescriptor(std::move(descriptors));
-        pipelineManager.attachShader(&vertexShader);
-        pipelineManager.attachShader(&fragmentShader);
+        PipelineManager pipelineManager = createPipelineManager({&vertexShader, &fragmentShader});
 
         HostDataObjectManager vertManager{};
         HostDataObjectManager indexManager{};

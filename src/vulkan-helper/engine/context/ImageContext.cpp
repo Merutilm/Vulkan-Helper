@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2026-02-03.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 #include <vulkan-helper/engine/context/ImageContext.hpp>
 
@@ -8,35 +9,18 @@ namespace merutilm::vkh {
     ImageContext ImageContext::createContext(Core &core, const ImageInitInfo &imageInitInfo) {
         ImageContext result = {};
         const VkDevice device = core.getLogicalDevice().getLogicalDeviceHandle();
-        const uint32_t mipLevels = BufferImageUtils::genMipLevels(imageInitInfo);
-        const VkImageCreateInfo createInfo = {
-                .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
-                .pNext = nullptr,
-                .flags = 0,
-                .imageType = imageInitInfo.imageType,
-                .format = imageInitInfo.imageFormat,
-                .extent = imageInitInfo.extent,
-                .mipLevels = mipLevels,
-                .arrayLayers = imageInitInfo.arrayLayers,
-                .samples = imageInitInfo.samples,
-                .tiling = imageInitInfo.imageTiling,
-                .usage = imageInitInfo.usage,
-                .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
-                .queueFamilyIndexCount = 0,
-                .pQueueFamilyIndices = nullptr,
-                .initialLayout = imageInitInfo.initialLayout,
-        };
+        const VkImageCreateInfo createInfo = BufferImageUtils::genImageCreateInfo(imageInitInfo);
         const MemoryAllocator &allocator = core.getMemoryAllocator();
         allocator.createImage(createInfo, imageInitInfo.properties, &result.image, &result.allocation, &result.capacity);
         result.imageMemory = allocator.getDeviceMemory(result.allocation);
         BufferImageUtils::createImageView(device, result.image, imageInitInfo.imageViewType, imageInitInfo.imageFormat,
                                           &result.imageView, imageInitInfo.arrayLayers);
-        if (mipLevels == 1) {
+        if (createInfo.mipLevels == 1) {
             result.mipmappedImageView = result.imageView;
         } else {
-            BufferImageUtils::createMipmappedImageView(device, result.image, imageInitInfo.imageViewType,
-                                                       imageInitInfo.imageFormat, mipLevels,
-                                                       &result.mipmappedImageView, imageInitInfo.arrayLayers);
+            BufferImageUtils::createImageView(device, result.image, imageInitInfo.imageViewType,
+                                              imageInitInfo.imageFormat, &result.mipmappedImageView,
+                                              imageInitInfo.arrayLayers, createInfo.mipLevels);
         }
         result.imageFormat = imageInitInfo.imageFormat;
         result.aspect = BufferImageUtils::getAspectMask(result.imageFormat);
@@ -59,13 +43,7 @@ namespace merutilm::vkh {
         if (imgCtx.mipmappedImageView != imgCtx.imageView) {
             vkDestroyImageView(device, imgCtx.mipmappedImageView, nullptr);
         }
-        if (imgCtx.allocation != VK_NULL_HANDLE) {
-            core.getMemoryAllocator().destroyImage(imgCtx.image, imgCtx.allocation);
-        } else {
-            // created outside of the allocator (legacy BufferImageUtils::initImage path)
-            vkDestroyImage(device, imgCtx.image, nullptr);
-            vkFreeMemory(device, imgCtx.imageMemory, nullptr);
-        }
+        core.getMemoryAllocator().destroyImage(imgCtx.image, imgCtx.allocation);
     }
 
     void ImageContext::destroyContext(Core &core, const MultiframeImageContext &imgCtx) {

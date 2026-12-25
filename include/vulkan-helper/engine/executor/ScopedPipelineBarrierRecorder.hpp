@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 8/29/26.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #pragma once
@@ -66,7 +67,7 @@ namespace merutilm::vkh {
                                    const VkImageLayout oldLayout, const VkImageLayout newLayout,
                                    const VkImageAspectFlags imageAspectMask, const uint32_t mipLevel,
                                    const uint32_t mipLevelCount, const VkPipelineStageFlags srcStageMask,
-                                   const VkPipelineStageFlags dstStageMask) {
+                                   const VkPipelineStageFlags dstStageMask, const uint32_t layerCount = 1) {
             const VkImageMemoryBarrier imageMemoryBarrier = {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
                                                              .pNext = nullptr,
                                                              .srcAccessMask = srcAccessMask,
@@ -80,7 +81,7 @@ namespace merutilm::vkh {
                                                                                   .baseMipLevel = mipLevel,
                                                                                   .levelCount = mipLevelCount,
                                                                                   .baseArrayLayer = 0,
-                                                                                  .layerCount = 1}};
+                                                                                  .layerCount = layerCount}};
             cmdImageMemoryBarrier(imageMemoryBarrier, srcStageMask, dstStageMask);
         }
 

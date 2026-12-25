@@ -22,153 +22,18 @@ namespace merutilm::vkh {
                                                                   const uint32_t height, const uint32_t texChannels,
                                                                   const uint32_t channelBits, const bool useMipmap,
                                                                   const std::byte *const data) {
-        const VkDeviceSize size = static_cast<uint64_t>(width) * static_cast<uint64_t>(height) *
-                                  static_cast<uint64_t>(texChannels) * channelBits / 8;
-
-        auto staging = BufferContext::createContext(
-                core, {
-                              .size = size,
-                              .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                              .properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-                      });
-
-        BufferContext::mapMemory(core, staging);
-        memcpy(staging.mappedMemory, data, size);
-        BufferContext::unmapMemory(core, staging);
-
-
-        const ImageInitInfo initInfo = {
-                .imageType = VK_IMAGE_TYPE_2D,
-                .imageViewType = VK_IMAGE_VIEW_TYPE_2D,
-                .imageFormat = format,
-                .extent = {width, height, 1},
-                .useMipmap = useMipmap,
-                .arrayLayers = 1,
-                .samples = VK_SAMPLE_COUNT_1_BIT,
-                .imageTiling = VK_IMAGE_TILING_OPTIMAL,
-                .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
-                .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
-                .properties = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
-        };
-
-        const ImageContext context = ImageContext::createContext(core, initInfo);
-
-        // COMMAND START
-        {
-            const auto sce = ScopedNewCommandBufferExecutor(core, commandPool);
-            const auto cbh = sce.getCommandBuffer().getCommandBufferHandle();
-            const VkBufferImageCopy copyRegion = {.bufferOffset = 0,
-                                                  .bufferRowLength = 0,
-                                                  .bufferImageHeight = 0,
-                                                  .imageSubresource = {.aspectMask = context.aspect,
-                                                                       .mipLevel = 0,
-                                                                       .baseArrayLayer = 0,
-                                                                       .layerCount = 1
-
-                                                  },
-                                                  .imageOffset = {0, 0, 0},
-                                                  .imageExtent = {width, height, 1}}; // copy original mip level
-
-
-            vkCmdCopyBufferToImage(cbh, staging.buffer, context.image,
-                                   VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copyRegion);
-
-            if (useMipmap) {
-                BarrierUtils::cmdImageMemoryBarrier(
-                        cbh, context.image, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-                        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, context.aspect, 0, 1,
-                        VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-                cmdGenerateMipmaps(sce.getCommandBuffer(), context, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-            } else {
-                BarrierUtils::cmdImageMemoryBarrier(
-                        cbh, context.image, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-                        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, context.aspect, 0, 1,
-                        VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-            }
-        }
-        // COMMAND END
-        BufferContext::destroyContext(core, staging);
-        return context;
+        return uploadImage(core, commandPool, format, VK_IMAGE_VIEW_TYPE_2D, width, height, 1, texChannels, channelBits,
+                           useMipmap, data);
     }
 
-    ImageContext BufferImageContextUtils::imageArrayFromBytes(Core &core, CommandPool &commandPool, const VkFormat format,
-                                                              const uint32_t width, const uint32_t height,
-                                                              const uint32_t layers, const uint32_t texelBytes,
-                                                              const std::byte *const data) {
-        const VkDeviceSize size = static_cast<VkDeviceSize>(width) * height * layers * texelBytes;
-        auto staging = BufferContext::createContext(
-                core, {.size = size,
-                       .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                       .properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT});
-        BufferContext::mapMemory(core, staging);
-        memcpy(staging.mappedMemory, data, size);
-        BufferContext::unmapMemory(core, staging);
-        const ImageInitInfo initInfo = {
-                .imageType = VK_IMAGE_TYPE_2D,
-                .imageViewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY,
-                .imageFormat = format,
-                .extent = {width, height, 1},
-                .useMipmap = true,
-                .arrayLayers = layers,
-                .samples = VK_SAMPLE_COUNT_1_BIT,
-                .imageTiling = VK_IMAGE_TILING_OPTIMAL,
-                .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
-                .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
-                .properties = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
-        };
-        const ImageContext context = ImageContext::createContext(core, initInfo);
-        const uint32_t mipLevels = BufferImageUtils::getAvailableMipLevels(context.extent);
-        {
-            const auto sce = ScopedNewCommandBufferExecutor(core, commandPool);
-            const VkCommandBuffer cbh = sce.getCommandBuffer().getCommandBufferHandle();
-            const auto barrier = [&](const uint32_t mip, const uint32_t mipCount, const VkImageLayout from,
-                                     const VkImageLayout to, const VkAccessFlags srcAccess, const VkAccessFlags dstAccess,
-                                     const VkPipelineStageFlags srcStage, const VkPipelineStageFlags dstStage) {
-                const VkImageMemoryBarrier b = {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-                                                .pNext = nullptr,
-                                                .srcAccessMask = srcAccess,
-                                                .dstAccessMask = dstAccess,
-                                                .oldLayout = from,
-                                                .newLayout = to,
-                                                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-                                                .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-                                                .image = context.image,
-                                                .subresourceRange = {context.aspect, mip, mipCount, 0, layers}};
-                vkCmdPipelineBarrier(cbh, srcStage, dstStage, 0, 0, nullptr, 0, nullptr, 1, &b);
-            };
-            // all mips: undefined -> transfer dst
-            barrier(0, mipLevels, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0,
-                    VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
-            const VkBufferImageCopy region = {.bufferOffset = 0,
-                                              .bufferRowLength = 0,
-                                              .bufferImageHeight = 0,
-                                              .imageSubresource = {context.aspect, 0, 0, layers},
-                                              .imageOffset = {0, 0, 0},
-                                              .imageExtent = {width, height, 1}};
-            vkCmdCopyBufferToImage(cbh, staging.buffer, context.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
-            for (uint32_t i = 1; i < mipLevels; ++i) {
-                barrier(i - 1, 1, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                        VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                        VK_PIPELINE_STAGE_TRANSFER_BIT);
-                const VkImageBlit blit = {
-                        .srcSubresource = {context.aspect, i - 1, 0, layers},
-                        .srcOffsets = {{0, 0, 0}, {std::max(1, static_cast<int32_t>(width >> (i - 1))),
-                                                   std::max(1, static_cast<int32_t>(height >> (i - 1))), 1}},
-                        .dstSubresource = {context.aspect, i, 0, layers},
-                        .dstOffsets = {{0, 0, 0}, {std::max(1, static_cast<int32_t>(width >> i)),
-                                                   std::max(1, static_cast<int32_t>(height >> i)), 1}}};
-                vkCmdBlitImage(cbh, context.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, context.image,
-                               VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
-                barrier(i - 1, 1, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                        VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                        VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-            }
-            barrier(mipLevels - 1, 1, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                    VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-        }
-        BufferContext::destroyContext(core, staging);
-        return context;
+    ImageContext BufferImageContextUtils::imageFromByteColorArray(Core &core, CommandPool &commandPool,
+                                                                  const VkFormat format, const uint32_t width,
+                                                                  const uint32_t height, const uint32_t layers,
+                                                                  const uint32_t texChannels,
+                                                                  const uint32_t channelBits, const bool useMipmap,
+                                                                  const std::byte *const data) {
+        return uploadImage(core, commandPool, format, VK_IMAGE_VIEW_TYPE_2D_ARRAY, width, height, layers, texChannels,
+                           channelBits, useMipmap, data);
     }
 
     ImageContext BufferImageContextUtils::imageFromPath(Core &core, CommandPool &commandPool, const VkFormat format,
@@ -193,15 +58,6 @@ namespace merutilm::vkh {
         vkCmdCopyBuffer(commandBuffer.getCommandBufferHandle(), srcBuffer.buffer, dstBuffer.buffer, 1, &copyRegion);
     }
 
-    void BufferImageContextUtils::cmdFillBuffer(const VkCommandBuffer cbh, const BufferContext &buffer,
-                                                const VkDeviceSize offset, const VkDeviceSize size,
-                                                const uint32_t data) {
-        if (offset % 4 != 0 || (size != VK_WHOLE_SIZE && size % 4 != 0)) {
-            throw exception_invalid_args("fill offset and size must be multiples of 4");
-        }
-        vkCmdFillBuffer(cbh, buffer.buffer, offset, size, data);
-    }
-
     std::vector<std::byte> BufferImageContextUtils::readbackBuffer(Core &core, CommandPool &commandPool,
                                                                    const BufferContext &src, const VkDeviceSize offset,
                                                                    const VkDeviceSize size) {
@@ -223,20 +79,12 @@ namespace merutilm::vkh {
         {
             const ScopedNewCommandBufferExecutor executor(core, commandPool);
             const VkCommandBuffer cbh = executor.getCommandBuffer().getCommandBufferHandle();
-            const VkMemoryBarrier before = {.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
-                                            .pNext = nullptr,
-                                            .srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT,
-                                            .dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT};
-            vkCmdPipelineBarrier(cbh, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &before,
-                                 0, nullptr, 0, nullptr);
+            BarrierUtils::cmdMemoryBarrier(cbh, VK_ACCESS_MEMORY_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
+                                           VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
             const VkBufferCopy region = {.srcOffset = offset, .dstOffset = 0, .size = copySize};
             vkCmdCopyBuffer(cbh, src.buffer, staging.buffer, 1, &region);
-            const VkMemoryBarrier after = {.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
-                                           .pNext = nullptr,
-                                           .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-                                           .dstAccessMask = VK_ACCESS_HOST_READ_BIT};
-            vkCmdPipelineBarrier(cbh, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &after, 0,
-                                 nullptr, 0, nullptr);
+            BarrierUtils::cmdMemoryBarrier(cbh, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_HOST_READ_BIT,
+                                           VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT);
         } // submits and waits
 
         BufferContext::mapMemory(core, staging);
@@ -333,11 +181,20 @@ namespace merutilm::vkh {
     }
 
     void BufferImageContextUtils::cmdClearBuffer(const VkCommandBuffer commandBuffer, const BufferContext &buffer) {
-        vkCmdFillBuffer(commandBuffer, buffer.buffer, 0, VK_WHOLE_SIZE, 0);
+        cmdClearBuffer(commandBuffer, buffer, 0, VK_WHOLE_SIZE, 0);
         BarrierUtils::cmdBufferMemoryBarrier(commandBuffer, VK_ACCESS_TRANSFER_WRITE_BIT,
                                              VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT, buffer.buffer, 0,
                                              VK_WHOLE_SIZE, VK_PIPELINE_STAGE_TRANSFER_BIT,
                                              VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
+    }
+
+    void BufferImageContextUtils::cmdClearBuffer(const VkCommandBuffer commandBuffer, const BufferContext &buffer,
+                                                 const VkDeviceSize offset, const VkDeviceSize size,
+                                                 const uint32_t data) {
+        if (offset % 4 != 0 || (size != VK_WHOLE_SIZE && size % 4 != 0)) {
+            throw exception_invalid_args("clear offset and size must be multiples of 4");
+        }
+        vkCmdFillBuffer(commandBuffer, buffer.buffer, offset, size, data);
     }
 
     void BufferImageContextUtils::cmdClearImage(const VkCommandBuffer commandBuffer, const ImageContext &context,
@@ -366,39 +223,35 @@ namespace merutilm::vkh {
     }
 
     void BufferImageContextUtils::cmdGenerateMipmaps(const CommandBuffer &commandBuffer,
-                                                     const ImageContext &context, const VkImageLayout dstLayout) {
-        uint32_t mipWidth = context.extent.width;
-        uint32_t mipHeight = context.extent.height;
+                                                     const ImageContext &context, const VkImageLayout dstLayout,
+                                                     const uint32_t layerCount) {
         const auto mipLevels = BufferImageUtils::getAvailableMipLevels(context.extent);
 
         for (uint32_t i = 1; i < mipLevels; ++i) {
             BarrierUtils::cmdImageMemoryBarrier(commandBuffer.getCommandBufferHandle(), context.image, 0,
                                                 VK_ACCESS_TRANSFER_WRITE_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
                                                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, context.aspect, i, 1,
-                                                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                                                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, layerCount);
 
-            cmdBlitImage(commandBuffer.getCommandBufferHandle(), context, i - 1, i);
+            cmdBlitImage(commandBuffer.getCommandBufferHandle(), context, i - 1, i, layerCount);
 
             BarrierUtils::cmdImageMemoryBarrier(commandBuffer.getCommandBufferHandle(), context.image,
                                                 VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
                                                 VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstLayout, context.aspect, i - 1, 1,
-                                                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+                                                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, layerCount);
 
             if (i < mipLevels - 1) {
                 BarrierUtils::cmdImageMemoryBarrier(commandBuffer.getCommandBufferHandle(), context.image,
                                                     VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
                                                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                                     VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, context.aspect, i, 1,
-                                                    VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                                                    VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, layerCount);
             }
-
-            mipWidth = std::max(mipWidth / 2, static_cast<uint32_t>(1));
-            mipHeight = std::max(mipHeight / 2, static_cast<uint32_t>(1));
         }
         BarrierUtils::cmdImageMemoryBarrier(commandBuffer.getCommandBufferHandle(), context.image,
                                             VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
                                             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, dstLayout, context.aspect, mipLevels - 1, 1,
-                                            VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+                                            VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, layerCount);
     }
 
     void BufferImageContextUtils::cmdCopyEqualSizeImage(const VkCommandBuffer commandBuffer, const uint32_t mipLevel,
@@ -422,26 +275,101 @@ namespace merutilm::vkh {
     }
 
     void BufferImageContextUtils::cmdBlitImage(const VkCommandBuffer commandBuffer, const ImageContext &imageContext,
-                                               const uint32_t srcMipLevel, const uint32_t dstMipLevel) {
-        const int32_t srcWidth = static_cast<int32_t>(imageContext.extent.width) >> srcMipLevel;
-        const int32_t srcHeight = static_cast<int32_t>(imageContext.extent.height) >> srcMipLevel;
+                                               const uint32_t srcMipLevel, const uint32_t dstMipLevel,
+                                               const uint32_t layerCount) {
+        const int32_t srcWidth = std::max(1, static_cast<int32_t>(imageContext.extent.width) >> srcMipLevel);
+        const int32_t srcHeight = std::max(1, static_cast<int32_t>(imageContext.extent.height) >> srcMipLevel);
 
-        const int32_t dstWidth = static_cast<int32_t>(imageContext.extent.width) >> dstMipLevel;
-        const int32_t dstHeight = static_cast<int32_t>(imageContext.extent.height) >> dstMipLevel;
+        const int32_t dstWidth = std::max(1, static_cast<int32_t>(imageContext.extent.width) >> dstMipLevel);
+        const int32_t dstHeight = std::max(1, static_cast<int32_t>(imageContext.extent.height) >> dstMipLevel);
 
         const VkImageBlit blit = {.srcSubresource = {.aspectMask = imageContext.aspect,
                                                      .mipLevel = srcMipLevel,
                                                      .baseArrayLayer = 0,
-                                                     .layerCount = 1},
+                                                     .layerCount = layerCount},
                                   .srcOffsets = {VkOffset3D{0, 0, 0}, VkOffset3D{srcWidth, srcHeight, 1}},
                                   .dstSubresource = {.aspectMask = imageContext.aspect,
                                                      .mipLevel = dstMipLevel,
                                                      .baseArrayLayer = 0,
-                                                     .layerCount = 1},
+                                                     .layerCount = layerCount},
                                   .dstOffsets = {VkOffset3D{0, 0, 0}, VkOffset3D{dstWidth, dstHeight, 1}}};
 
 
         vkCmdBlitImage(commandBuffer, imageContext.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, imageContext.image,
                        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
+    }
+
+    ImageContext BufferImageContextUtils::uploadImage(Core &core, CommandPool &commandPool, const VkFormat format,
+                                                      const VkImageViewType viewType, const uint32_t width,
+                                                      const uint32_t height, const uint32_t layers,
+                                                      const uint32_t texChannels, const uint32_t channelBits,
+                                                      const bool useMipmap, const std::byte *const data) {
+        const VkDeviceSize size = static_cast<VkDeviceSize>(width) * height * layers * texChannels * channelBits / 8;
+
+        auto staging = BufferContext::createContext(
+                core, {
+                              .size = size,
+                              .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+                              .properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+                      });
+
+        BufferContext::mapMemory(core, staging);
+        memcpy(staging.mappedMemory, data, size);
+        BufferContext::unmapMemory(core, staging);
+
+        const ImageInitInfo initInfo = {
+                .imageType = VK_IMAGE_TYPE_2D,
+                .imageViewType = viewType,
+                .imageFormat = format,
+                .extent = {width, height, 1},
+                .useMipmap = useMipmap,
+                .arrayLayers = layers,
+                .samples = VK_SAMPLE_COUNT_1_BIT,
+                .imageTiling = VK_IMAGE_TILING_OPTIMAL,
+                // the mip chain is blitted from the image itself
+                .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+                         (useMipmap ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0u),
+                .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+                .properties = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+        };
+        const ImageContext context = ImageContext::createContext(core, initInfo);
+
+        // COMMAND START
+        {
+            const auto sce = ScopedNewCommandBufferExecutor(core, commandPool);
+            const auto cbh = sce.getCommandBuffer().getCommandBufferHandle();
+            BarrierUtils::cmdImageMemoryBarrier(cbh, context.image, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                                VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                                context.aspect, 0, 1, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                                                VK_PIPELINE_STAGE_TRANSFER_BIT, layers);
+            const VkBufferImageCopy copyRegion = {.bufferOffset = 0,
+                                                  .bufferRowLength = 0,
+                                                  .bufferImageHeight = 0,
+                                                  .imageSubresource = {.aspectMask = context.aspect,
+                                                                       .mipLevel = 0,
+                                                                       .baseArrayLayer = 0,
+                                                                       .layerCount = layers},
+                                                  .imageOffset = {0, 0, 0},
+                                                  .imageExtent = {width, height, 1}}; // copy original mip level
+            vkCmdCopyBufferToImage(cbh, staging.buffer, context.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
+                                   &copyRegion);
+
+            if (BufferImageUtils::genMipLevels(initInfo) > 1) {
+                BarrierUtils::cmdImageMemoryBarrier(cbh, context.image, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                                    VK_ACCESS_TRANSFER_READ_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                                    VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, context.aspect, 0, 1,
+                                                    VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                                    layers);
+                cmdGenerateMipmaps(sce.getCommandBuffer(), context, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, layers);
+            } else {
+                BarrierUtils::cmdImageMemoryBarrier(
+                        cbh, context.image, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
+                        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, context.aspect,
+                        0, 1, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, layers);
+            }
+        }
+        // COMMAND END
+        BufferContext::destroyContext(core, staging);
+        return context;
     }
 } // namespace merutilm::vkh

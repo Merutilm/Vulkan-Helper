@@ -1,10 +1,10 @@
 //
 // Created by Merutilm on 2025-08-28.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #include <vulkan-helper/engine/pipeline/ComputePipeline.hpp>
 #include <vulkan-helper/engine/configurator/ComputePipelineConfigurator.hpp>
-#include <vulkan-helper/engine/repo/GlobalPipelineLayoutRepo.hpp>
 
 namespace merutilm::vkh {
 
@@ -18,24 +18,7 @@ namespace merutilm::vkh {
     }
 
     void ComputePipelineConfigurator::configure(RenderPass *rp, uint32_t subpass) {
-        PipelineLayoutManager pipelineLayoutManager = {};
-
-        std::vector<Descriptor *> descriptors = {};
-        configureDescriptors(descriptors);
-
-        for (const auto descriptor: descriptors) {
-            pipelineLayoutManager.appendDescriptorSetLayout(&descriptor->getLayout());
-        }
-
-        configurePushConstant(pipelineLayoutManager);
-        PipelineLayout & pipelineLayout = pickFromGlobalRepository<GlobalPipelineLayoutRepo, PipelineLayout &>(
-            std::move(pipelineLayoutManager));
-
-
-        PipelineManager pipelineManager(pipelineLayout, createSpecializationInfo());
-
-        pipelineManager.attachDescriptor(std::move(descriptors));
-        pipelineManager.attachShader(&computeShader);
+        PipelineManager pipelineManager = createPipelineManager({&computeShader});
 
         std::vector<VkSpecializationInfo> specializationInfos = pipelineManager.specialization.buildSpecializationInfo();
         std::vector<VkComputePipelineCreateInfo> createInfos;
@@ -53,7 +36,7 @@ namespace merutilm::vkh {
                           .module = computeShader.getShaderModuleHandle(),
                           .pName = "main",
                           .pSpecializationInfo = pipelineManager.specialization.isEmpty() ? nullptr : &specializationInfo},
-                .layout = pipelineLayout.getLayoutHandle(),
+                .layout = pipelineManager.layout->getLayoutHandle(),
                 .basePipelineHandle = nullptr,
                 .basePipelineIndex = -1};
             createInfos.emplace_back(std::move(info));

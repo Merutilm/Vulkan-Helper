@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 8/21/26.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 #pragma once
 #include <vector>
@@ -16,6 +17,7 @@ namespace merutilm::vkh {
         VkPipelineMultisampleStateCreateInfo multisampleStateCreateInfo;
         VkPipelineDepthStencilStateCreateInfo depthStencilStateCreateInfo;
         VkPipelineColorBlendAttachmentState colorBlendAttachmentState;
+        std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachmentStates; // one per color attachment
         VkPipelineColorBlendStateCreateInfo colorBlendStateCreateInfo;
         std::vector<VkSpecializationInfo> specializationInfos;
 

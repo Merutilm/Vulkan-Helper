@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-08-28.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #pragma once
@@ -132,6 +133,9 @@ namespace merutilm::vkh {
         virtual void configurePushConstant(PipelineLayoutManager &pipelineLayoutManager) = 0;
 
         virtual void configureDescriptors(std::vector<Descriptor *> &descriptors) = 0;
+
+        /** Collects the descriptors, push constants, specialization and shaders of the pipeline to create. */
+        [[nodiscard]] PipelineManager createPipelineManager(const std::vector<ShaderModule *> &shaders);
 
         void cmdPushAll(const VkCommandBuffer cbh) const { pipeline->getLayout().cmdPush(cbh); }
     };

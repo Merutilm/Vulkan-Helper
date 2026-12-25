@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2026-02-03.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 #include <vulkan-helper/util/BarrierUtils.hpp>
 
@@ -64,8 +65,8 @@ namespace merutilm::vkh {
                                              const VkImageAspectFlags imageAspectMask,
                                              const uint32_t mipLevel, const uint32_t mipLevelCount,
                                              const VkPipelineStageFlags srcStageMask,
-                                             const VkPipelineStageFlags dstStageMask) {
+                                             const VkPipelineStageFlags dstStageMask, const uint32_t layerCount) {
         ScopedPipelineBarrierRecorder recorder(commandBuffer);
-        recorder.cmdImageMemoryBarrier(image, srcAccessMask, dstAccessMask, oldLayout, newLayout, imageAspectMask, mipLevel, mipLevelCount, srcStageMask, dstStageMask);
+        recorder.cmdImageMemoryBarrier(image, srcAccessMask, dstAccessMask, oldLayout, newLayout, imageAspectMask, mipLevel, mipLevelCount, srcStageMask, dstStageMask, layerCount);
     }
 } // namespace merutilm::vkh

@@ -67,6 +67,18 @@ namespace merutilm::vkh {
             feature->pNext = *head;
             *head = &*feature;
         }
+
+        /** Links every requested structure. @return the head of the pNext chain, or nullptr when nothing is requested */
+        void *linkFeature(DeviceFeatureRequest &request) {
+            void *head = nullptr;
+            linkFeature(request.vulkan11, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES, &head);
+            linkFeature(request.vulkan12, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES, &head);
+            linkFeature(request.vulkan13, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, &head);
+            linkFeature(request.accelerationStructure,
+                        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR, &head);
+            linkFeature(request.rayQuery, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR, &head);
+            return head;
+        }
     } // namespace
 
     void LogicalDevice::init() {
@@ -74,22 +86,10 @@ namespace merutilm::vkh {
         DeviceFeatureRequest requested = instance.getApplicationCreateInfo().deviceFeatures;
         DeviceFeatureRequest supported = requested;
 
-        void *requestedChain = nullptr;
-        linkFeature(requested.vulkan11, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES, &requestedChain);
-        linkFeature(requested.vulkan12, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES, &requestedChain);
-        linkFeature(requested.vulkan13, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, &requestedChain);
-        linkFeature(requested.accelerationStructure,
-                    VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR, &requestedChain);
-        linkFeature(requested.rayQuery, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR, &requestedChain);
+        void *requestedChain = linkFeature(requested);
 
         if (requestedChain != nullptr) {
-            void *supportedChain = nullptr;
-            linkFeature(supported.vulkan11, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES, &supportedChain);
-            linkFeature(supported.vulkan12, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES, &supportedChain);
-            linkFeature(supported.vulkan13, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, &supportedChain);
-            linkFeature(supported.accelerationStructure,
-                        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR, &supportedChain);
-            linkFeature(supported.rayQuery, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR, &supportedChain);
+            void *supportedChain = linkFeature(supported);
             VkPhysicalDeviceFeatures2 features2 = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
                                                    .pNext = supportedChain,
                                                    .features = {}};

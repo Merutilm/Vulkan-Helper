@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-09-03.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #pragma once
@@ -36,6 +37,7 @@ namespace merutilm::vkh {
         static void cmdImageMemoryBarrier(VkCommandBuffer commandBuffer, VkImage image, VkAccessFlags srcAccessMask,
                                           VkAccessFlags dstAccessMask, VkImageLayout oldLayout, VkImageLayout newLayout,
                                           VkImageAspectFlags imageAspectMask, uint32_t mipLevel, uint32_t mipLevelCount,
-                                          VkPipelineStageFlags srcStageMask, VkPipelineStageFlags dstStageMask);
+                                          VkPipelineStageFlags srcStageMask, VkPipelineStageFlags dstStageMask,
+                                          uint32_t layerCount = 1);
     };
 }
