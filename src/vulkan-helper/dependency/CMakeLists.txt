@@ -17,10 +17,14 @@ target_include_directories(vkh_dependency PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../include
         # extern stb sources
         ${CMAKE_SOURCE_DIR}/extern/stb
-        # Vulkan Memory Allocator (single header, extern/VulkanMemoryAllocator)
-        ${CMAKE_SOURCE_DIR}/extern/vma/include
         # vulkan sdk directory
         ${Vulkan_INCLUDE_DIRS}
+)
+
+# SYSTEM : no warnings from the header (clang -Wnullability-completeness)
+target_include_directories(vkh_dependency SYSTEM PUBLIC
+        # Vulkan Memory Allocator (single header, extern/vma)
+        ${CMAKE_SOURCE_DIR}/extern/vma/include
 )
 
 if (USE_IMGUI)
