@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2026-02-03.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 #include "vulkan-helper/engine/pipeline/Pipeline.hpp"
 
@@ -27,6 +28,7 @@ namespace merutilm::vkh {
     }
 
     void Pipeline::cleanup() {
+        if (creation.valid()) creation.wait();
         for (const auto pipeline : pipelines) {
             vkDestroyPipeline(core.getLogicalDevice().getLogicalDeviceHandle(), pipeline, nullptr);
         }

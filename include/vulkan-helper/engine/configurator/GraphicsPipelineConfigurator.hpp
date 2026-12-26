@@ -149,9 +149,10 @@ namespace merutilm::vkh {
     inline void GraphicsPipelineConfigurator::createPipeline(PipelineManager &&pipelineManager, RenderPass *rp,
                                                              const uint32_t subpass) {
 
-        GraphicsPipelineConfiguration configuration;
-        std::vector<VkGraphicsPipelineCreateInfo> createInfo = generatePipelineInfo(pipelineManager, rp, subpass, configuration);
+        auto configuration = std::make_unique<GraphicsPipelineConfiguration>();
+        std::vector<VkGraphicsPipelineCreateInfo> createInfo = generatePipelineInfo(pipelineManager, rp, subpass, *configuration);
 
-        pipeline = std::make_unique<GraphicsPipeline>(wc.core, std::move(pipelineManager), std::move(createInfo));
+        pipeline = std::make_unique<GraphicsPipeline>(wc.core, std::move(pipelineManager), std::move(createInfo),
+                                                      std::move(configuration));
     }
 } // namespace merutilm::vkh

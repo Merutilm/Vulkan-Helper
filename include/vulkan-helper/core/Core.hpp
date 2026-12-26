@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-07-13.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #pragma once
@@ -8,6 +9,7 @@
 #include "LogicalDevice.hpp"
 #include "MemoryAllocator.hpp"
 #include "PhysicalDeviceLoader.hpp"
+#include "PipelineCompiler.hpp"
 
 namespace merutilm::vkh {
     class Core final : public Handler {
@@ -15,6 +17,7 @@ namespace merutilm::vkh {
         PhysicalDeviceLoader physicalDevice;
         LogicalDevice logicalDevice;
         MemoryAllocator memoryAllocator;
+        PipelineCompiler pipelineCompiler; // last: its threads end before the device
 
     public:
         explicit Core(const ApplicationCreateInfo &info);
@@ -36,6 +39,8 @@ namespace merutilm::vkh {
         [[nodiscard]] LogicalDevice & getLogicalDevice() { return logicalDevice; }
 
         [[nodiscard]] MemoryAllocator & getMemoryAllocator() { return memoryAllocator; }
+
+        [[nodiscard]] PipelineCompiler & getPipelineCompiler() { return pipelineCompiler; }
 
 
     protected:

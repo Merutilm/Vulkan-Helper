@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-08-27.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #pragma once
@@ -10,9 +11,11 @@
 namespace merutilm::vkh {
     class ComputePipeline final : public Pipeline {
         std::vector<VkComputePipelineCreateInfo> createInfos;
+        std::vector<VkSpecializationInfo> specializationInfos; // the create infos point into it
     public:
         explicit ComputePipeline(Core &core, PipelineManager &&pipelineManager,
-                        std::vector<VkComputePipelineCreateInfo> &&createInfos);
+                        std::vector<VkComputePipelineCreateInfo> &&createInfos,
+                        std::vector<VkSpecializationInfo> &&specializationInfos);
 
         ~ComputePipeline() override;
 

@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2026-02-06.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 
@@ -99,6 +100,9 @@ namespace merutilm::vkh {
     }
 
     void Application::cleanup() {
+        // the configurators own what the pipelines being created point to (vertex formats)
+        engine->getCore().getPipelineCompiler().cancelPending();
+        engine->getCore().getPipelineCompiler().waitIdle();
 
 #ifdef VKH_USE_IMGUI
         ImGui_ImplVulkan_Shutdown();

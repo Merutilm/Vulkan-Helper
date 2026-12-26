@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-07-11.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #include <vulkan-helper/base/exception.hpp>
@@ -84,6 +85,7 @@ namespace merutilm::vkh {
     }
 
     void RenderPass::cleanup() {
+        core.getPipelineCompiler().waitIdle(); // a pipeline being created may still read it
         vkDestroyRenderPass(core.getLogicalDevice().getLogicalDeviceHandle(), renderPass, nullptr);
     }
 } // namespace merutilm::vkh

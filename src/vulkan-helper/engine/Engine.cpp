@@ -1,5 +1,6 @@
 //
 // Created by Merutilm on 2025-07-19.
+// Modified by Claude Opus 5.6 on 2026-12-26.
 //
 
 #include <vulkan-helper/engine/Engine.hpp>
@@ -64,6 +65,9 @@ namespace merutilm::vkh {
 
 
     void Engine::cleanup() {
+        // the shader modules and layouts go below
+        core.getPipelineCompiler().cancelPending();
+        core.getPipelineCompiler().waitIdle();
         windowContexts.clear();
         globalRepositories.clear();
         sharedResource.reset();

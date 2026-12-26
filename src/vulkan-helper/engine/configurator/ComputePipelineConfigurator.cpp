@@ -42,7 +42,8 @@ namespace merutilm::vkh {
             createInfos.emplace_back(std::move(info));
         }
 
-        pipeline = std::make_unique<ComputePipeline>(wc.core, std::move(pipelineManager), std::move(createInfos));
+        pipeline = std::make_unique<ComputePipeline>(wc.core, std::move(pipelineManager), std::move(createInfos),
+                                                     std::move(specializationInfos));
     }
 
 }

@@ -4,9 +4,10 @@ add_library(core OBJECT
         LogicalDevice.cpp
         MemoryAllocator.cpp
         PhysicalDeviceLoader.cpp
+        PipelineCompiler.cpp
         ValidationLayer.cpp
 )
 
 target_link_libraries(core PRIVATE
         vkh_dependency
-)
+)
